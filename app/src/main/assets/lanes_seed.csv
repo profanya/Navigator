@@ -1,0 +1,445 @@
+WayId,Street,Highway,Lanes,TurnLanes,Source,Lat,Lon,OSM
+232414180,улица Серова,secondary,2,through|through,safe,45.032927,42.009944,https://www.openstreetmap.org/way/232414180
+987933097,улица Серова,secondary,2,through|through,safe,45.030103,41.986407,https://www.openstreetmap.org/way/987933097
+816389051,улица Доваторцев,primary,3,left|through|through,safe,44.993298,41.923160,https://www.openstreetmap.org/way/816389051
+816389050,улица Пирогова,secondary,2,through|through,safe,44.993802,41.922184,https://www.openstreetmap.org/way/816389050
+231497011,улица Мира,residential,2,through|through,safe,45.033935,41.937172,https://www.openstreetmap.org/way/231497011
+41748322,переулок Макарова,secondary,2,through|through,safe,45.067300,41.941103,https://www.openstreetmap.org/way/41748322
+231497008,улица Доваторцев,secondary,4,left;through|through|through|right,sample,45.033371,41.938928,https://www.openstreetmap.org/way/231497008
+288275122,улица 45-я Параллель,secondary,4,left|through|through|right,safe,44.999167,41.917944,https://www.openstreetmap.org/way/288275122
+256569289,улица Маршала Жукова,residential,2,through|through,safe,45.038622,41.970391,https://www.openstreetmap.org/way/256569289
+41748316,улица Васякина,tertiary,2,through|through,safe,45.055150,41.953660,https://www.openstreetmap.org/way/41748316
+27033956,улица Тухачевского,tertiary,3,left|through|through,safe,45.012049,41.929920,https://www.openstreetmap.org/way/27033956
+307146322,,primary,2,through|through,safe,45.012552,41.930042,https://www.openstreetmap.org/way/307146322
+676470365,,secondary,2,through|through,safe,45.014647,41.914467,https://www.openstreetmap.org/way/676470365
+676470364,улица Западный обход,secondary,2,through|through,safe,45.024110,41.902037,https://www.openstreetmap.org/way/676470364
+91343063,Народная улица,secondary,2,through|through,safe,45.058159,41.965362,https://www.openstreetmap.org/way/91343063
+676470361,,secondary,2,through|through,safe,45.014221,41.914350,https://www.openstreetmap.org/way/676470361
+236070856,улица Серова,secondary,2,through|through,safe,45.028691,41.974386,https://www.openstreetmap.org/way/236070856
+236070855,улица Серова,secondary,2,through|through,safe,45.027701,41.965804,https://www.openstreetmap.org/way/236070855
+236070854,улица Серова,secondary,2,through|through,safe,45.027423,41.962637,https://www.openstreetmap.org/way/236070854
+236070852,улица Серова,secondary,2,through|through,safe,45.026854,41.956637,https://www.openstreetmap.org/way/236070852
+236070851,улица Серова,secondary,2,through|through,safe,45.026206,41.950691,https://www.openstreetmap.org/way/236070851
+236070849,улица Пирогова,secondary,4,left|through|through|right,safe,45.002434,41.911105,https://www.openstreetmap.org/way/236070849
+301994392,улица Ленина,secondary,3,left|left|through,sample,45.039606,41.910369,https://www.openstreetmap.org/way/301994392
+236070845,улица Пирогова,secondary,4,left|through|through|right,safe,44.998738,41.909969,https://www.openstreetmap.org/way/236070845
+236070841,улица Мира,secondary,4,left|through|through|right,safe,45.034606,41.943433,https://www.openstreetmap.org/way/236070841
+301994383,улица Доваторцев,primary,4,left;through|through|through|right,sample,44.996125,41.924385,https://www.openstreetmap.org/way/301994383
+301994376,улица Доваторцев,primary,3,left|through|through,safe,45.004199,41.927228,https://www.openstreetmap.org/way/301994376
+302956797,Гражданская улица,secondary,2,through|through,safe,45.053785,41.996623,https://www.openstreetmap.org/way/302956797
+301994373,улица Бруснева,tertiary,2,through|through,safe,45.064302,41.930145,https://www.openstreetmap.org/way/301994373
+301994370,улица 50 лет ВЛКСМ,tertiary,4,left|right,sample,45.016171,41.924841,https://www.openstreetmap.org/way/301994370
+301994368,улица 45-я Параллель,secondary,4,left|through|through|right,safe,44.998659,41.921186,https://www.openstreetmap.org/way/301994368
+613469197,улица Южный Обход,primary,2,through|through,safe,44.981144,41.999860,https://www.openstreetmap.org/way/613469197
+301994364,проспект Кулакова,primary,5,left|through|through|through|right,safe,45.039227,41.911717,https://www.openstreetmap.org/way/301994364
+301994362,,secondary,2,through|through,safe,45.014440,41.914346,https://www.openstreetmap.org/way/301994362
+301994361,,secondary,2,through|through,safe,45.040068,41.907021,https://www.openstreetmap.org/way/301994361
+301994360,,secondary,2,through|through,safe,45.014122,41.914629,https://www.openstreetmap.org/way/301994360
+301994359,,secondary,2,through|through,safe,45.014316,41.915108,https://www.openstreetmap.org/way/301994359
+301994358,,secondary,2,through|through,safe,45.021581,41.914264,https://www.openstreetmap.org/way/301994358
+458625041,улица Ленина,secondary,4,left|through,sample,45.037470,41.947434,https://www.openstreetmap.org/way/458625041
+301994356,,secondary,2,through|through,safe,45.021241,41.914864,https://www.openstreetmap.org/way/301994356
+238305816,Казачья улица,residential,2,through|through,safe,45.052699,41.984647,https://www.openstreetmap.org/way/238305816
+89683294,Краснофлотская улица,tertiary,2,through|through,safe,45.039190,41.945293,https://www.openstreetmap.org/way/89683294
+301994349,,secondary,3,left|through|through,safe,45.021265,41.914455,https://www.openstreetmap.org/way/301994349
+301994343,,secondary,2,through|through,safe,45.040000,41.907252,https://www.openstreetmap.org/way/301994343
+243102065,улица Тухачевского,secondary,2,through|through,safe,45.014389,41.914071,https://www.openstreetmap.org/way/243102065
+323048800,улица Лермонтова,primary,3,through|through|through;right,sample,45.034599,41.966005,https://www.openstreetmap.org/way/323048800
+98435277,проспект Кулакова,primary,3,left|through|through,safe,45.079497,41.938244,https://www.openstreetmap.org/way/98435277
+301994336,,secondary,2,through|through,safe,45.040331,41.907205,https://www.openstreetmap.org/way/301994336
+232411216,улица 45-я Параллель,secondary,4,left|through|through|right,safe,44.999852,41.913378,https://www.openstreetmap.org/way/232411216
+935300209,улица Пушкина,tertiary,3,left|through|through;right,sample,45.030981,41.964874,https://www.openstreetmap.org/way/935300209
+462022449,улица Достоевского,secondary,4,left|through|through|right,safe,45.039783,42.002551,https://www.openstreetmap.org/way/462022449
+302624657,улица Голенева,secondary,2,through|through,safe,45.049266,41.983843,https://www.openstreetmap.org/way/302624657
+301994328,,secondary,2,through|through,safe,45.014553,41.915139,https://www.openstreetmap.org/way/301994328
+301994325,Октябрьская улица,secondary,2,through|through,safe,45.079301,41.939665,https://www.openstreetmap.org/way/301994325
+301994323,2-й Юго-Западный проезд,residential,4,left|through|through|right,safe,44.997915,41.926724,https://www.openstreetmap.org/way/301994323
+98435311,улица Попова,tertiary,2,through|through,safe,45.058482,41.950532,https://www.openstreetmap.org/way/98435311
+86493405,улица Лермонтова,primary,3,through|through|through;right,sample,45.031758,41.941496,https://www.openstreetmap.org/way/86493405
+85877765,улица Добролюбова,residential,2,through|through,safe,45.042449,41.991218,https://www.openstreetmap.org/way/85877765
+1298750898,проспект Юности,secondary,2,through|through,safe,45.062316,41.922693,https://www.openstreetmap.org/way/1298750898
+85787603,улица Фрунзе,secondary,2,through|through,safe,45.052681,41.974045,https://www.openstreetmap.org/way/85787603
+677653009,улица Ленина,secondary,4,left|through,sample,45.037203,41.944791,https://www.openstreetmap.org/way/677653009
+490313284,Кавалерийская улица,tertiary,2,through|through,safe,45.044315,41.965836,https://www.openstreetmap.org/way/490313284
+986664917,улица Мира,secondary,4,left|through|through|right,safe,45.036720,41.962782,https://www.openstreetmap.org/way/986664917
+86548749,улица Войтика,secondary,2,through|through,safe,45.055493,41.992016,https://www.openstreetmap.org/way/86548749
+492788801,улица Доваторцев,primary,2,through|through,sample,45.012233,41.929838,https://www.openstreetmap.org/way/492788801
+492788800,,primary,3,left|through|through,safe,44.988782,41.921366,https://www.openstreetmap.org/way/492788800
+1349919881,Дёмино-Холодногорский,tertiary,2,through|through,safe,44.977273,42.051882,https://www.openstreetmap.org/way/1349919881
+492788798,,primary,3,left|through|through,safe,44.988761,41.922129,https://www.openstreetmap.org/way/492788798
+492788797,улица Советской Армии,residential,2,through|through,safe,44.988156,41.949946,https://www.openstreetmap.org/way/492788797
+492788796,,primary,3,left|through|through,safe,44.988945,41.922064,https://www.openstreetmap.org/way/492788796
+492788795,Старомарьевское шоссе,secondary,2,through|through,safe,45.050296,42.005572,https://www.openstreetmap.org/way/492788795
+492788794,Объездная улица,primary,4,left|through|through|right,safe,45.047736,42.012606,https://www.openstreetmap.org/way/492788794
+492788793,Туапсинская улица,secondary,2,through|through,safe,45.050173,42.005987,https://www.openstreetmap.org/way/492788793
+86862814,проспект Кулакова,primary,3,left|through|through,safe,45.039162,41.911993,https://www.openstreetmap.org/way/86862814
+987933123,улица Мичурина,tertiary,2,through|through,safe,45.022291,41.963810,https://www.openstreetmap.org/way/987933123
+987933121,улица Мичурина,tertiary,2,through|through,safe,45.022002,41.963945,https://www.openstreetmap.org/way/987933121
+987933120,улица Мичурина,tertiary,2,through|through,safe,45.020580,41.965743,https://www.openstreetmap.org/way/987933120
+987933119,улица Мичурина,tertiary,2,through|through,safe,45.017668,41.974655,https://www.openstreetmap.org/way/987933119
+86493370,,primary_link,2,through|through,safe,45.031047,41.937725,https://www.openstreetmap.org/way/86493370
+987933117,Горная улица,tertiary,2,through|through,safe,45.022003,41.985308,https://www.openstreetmap.org/way/987933117
+522123262,Российский проспект,secondary,3,left|through|through,safe,45.023024,41.897888,https://www.openstreetmap.org/way/522123262
+216953683,улица Доваторцев,primary,3,left|through|through,safe,44.989273,41.922091,https://www.openstreetmap.org/way/216953683
+86855103,улица Ленина,secondary,3,left|left|through,sample,45.039817,41.908649,https://www.openstreetmap.org/way/86855103
+987933108,Горная улица,tertiary,2,through|through,safe,45.027668,42.002721,https://www.openstreetmap.org/way/987933108
+987933102,Биологическая улица,tertiary,2,through|through,safe,45.027861,42.004447,https://www.openstreetmap.org/way/987933102
+86850843,улица Западный обход,secondary,2,through|through,safe,45.032693,41.902805,https://www.openstreetmap.org/way/86850843
+246920909,Красная улица,tertiary,2,through|through,safe,45.064435,41.991659,https://www.openstreetmap.org/way/246920909
+987933096,улица Серова,secondary,2,through|through,safe,45.032244,42.005049,https://www.openstreetmap.org/way/987933096
+987933095,улица Серова,secondary,2,through|through,safe,45.032508,42.006471,https://www.openstreetmap.org/way/987933095
+301994329,,secondary,3,left|through|through,safe,45.021350,41.915128,https://www.openstreetmap.org/way/301994329
+437256339,улица Доваторцев,primary,3,left|through|through,safe,44.995742,41.924018,https://www.openstreetmap.org/way/437256339
+86862775,улица Ленина,secondary,4,left|through,sample,45.036677,41.922066,https://www.openstreetmap.org/way/86862775
+760490849,улица Доваторцев,primary,4,left;through|through|through|right,sample,44.993736,41.923564,https://www.openstreetmap.org/way/760490849
+776619135,Горная улица,tertiary,2,through|through,safe,45.018297,41.976346,https://www.openstreetmap.org/way/776619135
+85385012,улица Тухачевского,secondary,4,left|through|through|right,safe,45.014519,41.913800,https://www.openstreetmap.org/way/85385012
+85385011,улица Пирогова,secondary,2,through|through,safe,45.013911,41.914702,https://www.openstreetmap.org/way/85385011
+85385010,улица Пирогова,secondary,2,through|through,safe,45.014803,41.915023,https://www.openstreetmap.org/way/85385010
+85385009,,secondary,2,through|through,safe,45.014659,41.914816,https://www.openstreetmap.org/way/85385009
+302624656,проспект Карла Маркса,secondary,2,through|through,safe,45.048326,41.978657,https://www.openstreetmap.org/way/302624656
+987961558,Российский проспект,secondary,2,through|through,safe,45.020839,41.895995,https://www.openstreetmap.org/way/987961558
+85385006,улица Тухачевского,tertiary,2,through|through,safe,45.014372,41.915414,https://www.openstreetmap.org/way/85385006
+987961556,Российский проспект,secondary,2,through|through,safe,45.024593,41.899699,https://www.openstreetmap.org/way/987961556
+85385004,улица Тухачевского,secondary,2,through|through,safe,45.014566,41.914119,https://www.openstreetmap.org/way/85385004
+85385003,улица Пирогова,secondary,2,through|through,safe,45.013963,41.914458,https://www.openstreetmap.org/way/85385003
+1312040470,проспект Юности,secondary,2,through|through,safe,45.061802,41.924075,https://www.openstreetmap.org/way/1312040470
+85385001,улица Пирогова,secondary,2,through|through,safe,45.014840,41.914730,https://www.openstreetmap.org/way/85385001
+403575884,Старомарьевское шоссе,primary,3,left|through|through,sample,45.053704,42.024985,https://www.openstreetmap.org/way/403575884
+85384998,улица Тухачевского,tertiary,2,through|through,safe,45.014186,41.915338,https://www.openstreetmap.org/way/85384998
+557931121,улица Ленина,secondary,4,left|through,sample,45.036520,41.939087,https://www.openstreetmap.org/way/557931121
+987961547,Российский проспект,secondary,4,left|through|through|right,safe,45.017799,41.894903,https://www.openstreetmap.org/way/987961547
+893032522,Народная улица,secondary,2,through|through,safe,45.057300,41.968190,https://www.openstreetmap.org/way/893032522
+987961541,улица 45-я Параллель,secondary,2,through|through,safe,45.001649,41.901431,https://www.openstreetmap.org/way/987961541
+987367866,улица Лермонтова,primary,3,through|through|through;right,sample,45.030942,41.935073,https://www.openstreetmap.org/way/987367866
+987367865,улица Лермонтова,primary,3,through|through|through;right,sample,45.031124,41.936083,https://www.openstreetmap.org/way/987367865
+987961536,улица Тухачевского,secondary,4,left|through|through|right,safe,45.016647,41.899980,https://www.openstreetmap.org/way/987961536
+987933046,улица Серова,secondary,2,through|through,safe,45.024723,41.936697,https://www.openstreetmap.org/way/987933046
+304962430,Октябрьская улица,secondary,2,through|through,safe,45.064827,41.948471,https://www.openstreetmap.org/way/304962430
+987367857,улица Ленина,secondary,3,left|left|through,sample,45.038832,41.913073,https://www.openstreetmap.org/way/987367857
+987367856,улица Ленина,secondary,3,left|left|through,sample,45.036808,41.921465,https://www.openstreetmap.org/way/987367856
+987367855,улица Ленина,secondary,3,left|left|through,sample,45.037171,41.920219,https://www.openstreetmap.org/way/987367855
+442709637,,secondary,4,left|through|through|right,safe,44.998039,41.924926,https://www.openstreetmap.org/way/442709637
+984490171,улица Мира,primary,4,left|through|through|right,safe,45.040689,42.000546,https://www.openstreetmap.org/way/984490171
+86548748,улица Дзержинского,secondary,2,through|through,safe,45.050286,41.995637,https://www.openstreetmap.org/way/86548748
+1012989821,проспект Кулакова,primary,3,left|through|through,safe,45.052432,41.915319,https://www.openstreetmap.org/way/1012989821
+237044662,улица Мира,residential,2,through|through,safe,45.041011,42.003592,https://www.openstreetmap.org/way/237044662
+885807318,улица Западный обход,secondary,2,through|through,safe,45.023431,41.905589,https://www.openstreetmap.org/way/885807318
+885807317,улица Западный обход,secondary,2,through|through,safe,45.031050,41.902357,https://www.openstreetmap.org/way/885807317
+236305904,Московская улица,residential,2,through|through,safe,45.045034,41.992240,https://www.openstreetmap.org/way/236305904
+1561962479,улица Голенева,secondary,2,through|through,safe,45.047263,41.984993,https://www.openstreetmap.org/way/1561962479
+436818834,улица 45-я Параллель,secondary,4,left|through|through|right,safe,44.998342,41.923095,https://www.openstreetmap.org/way/436818834
+27033976,Комсомольская улица,residential,2,through|through,safe,45.043233,41.990212,https://www.openstreetmap.org/way/27033976
+27033975,улица Маяковского,secondary,3,left|through|through,safe,45.042032,41.985184,https://www.openstreetmap.org/way/27033975
+27033973,переулок Крупской,residential,2,through|through,safe,45.021820,41.984158,https://www.openstreetmap.org/way/27033973
+987961535,,residential,2,through|through,safe,45.016116,41.899306,https://www.openstreetmap.org/way/987961535
+27033970,Объездная улица,primary,4,left|through|through|right,safe,45.042050,42.002163,https://www.openstreetmap.org/way/27033970
+624727012,улица Южный Обход,primary,3,left;through|through|right,sample,44.989014,41.925110,https://www.openstreetmap.org/way/624727012
+302956822,проспект Карла Маркса,secondary,2,through|through,safe,45.050595,41.988529,https://www.openstreetmap.org/way/302956822
+305154611,улица Космонавтов,primary,2,through|through,safe,45.012492,41.930578,https://www.openstreetmap.org/way/305154611
+53722296,,secondary,2,through|through,safe,45.040170,41.907353,https://www.openstreetmap.org/way/53722296
+27033953,улица Доваторцев,secondary,2,through|through,sample,45.036480,41.940727,https://www.openstreetmap.org/way/27033953
+27033951,2-й Юго-Западный проезд,residential,4,left|through|through|right,safe,44.997541,41.934183,https://www.openstreetmap.org/way/27033951
+27033948,улица Ломоносова,tertiary,2,through|through,safe,45.029337,41.959339,https://www.openstreetmap.org/way/27033948
+27033947,улица Пушкина,residential,3,left|through|through;right,sample,45.042710,41.962852,https://www.openstreetmap.org/way/27033947
+1016463010,улица Мира,secondary,4,left|through|through|right,safe,45.035366,41.950324,https://www.openstreetmap.org/way/1016463010
+86493496,улица Лермонтова,primary,3,through|through|through;right,sample,45.035837,41.915574,https://www.openstreetmap.org/way/86493496
+774985068,улица Космонавтов,primary,2,through|through,safe,45.002030,41.938448,https://www.openstreetmap.org/way/774985068
+774985067,улица Доваторцев,primary,3,left|through|through,safe,45.012563,41.930248,https://www.openstreetmap.org/way/774985067
+305154584,улица Космонавтов,primary,2,through|through,safe,44.997459,41.945514,https://www.openstreetmap.org/way/305154584
+705483847,улица Ленина,secondary,4,left|through,sample,45.042247,41.992813,https://www.openstreetmap.org/way/705483847
+323048807,улица Лермонтова,primary,3,through|through|through;right,sample,45.032989,41.949672,https://www.openstreetmap.org/way/323048807
+85385008,улица Пирогова,secondary,4,left|through|through|right,safe,45.013205,41.914368,https://www.openstreetmap.org/way/85385008
+85393182,«Кавказ»,trunk,2,through|through,safe,44.980844,42.000603,https://www.openstreetmap.org/way/85393182
+124852193,улица Коломийцева,tertiary,2,through|through,safe,45.100258,41.961521,https://www.openstreetmap.org/way/124852193
+963651151,улица 45-я Параллель,secondary,4,left|through|through|right,safe,45.000650,41.908067,https://www.openstreetmap.org/way/963651151
+270429232,переулок Крупской,tertiary,4,left|through;right,sample,45.033091,41.982731,https://www.openstreetmap.org/way/270429232
+302624655,проспект Карла Маркса,secondary,2,through|through,safe,45.053386,41.994953,https://www.openstreetmap.org/way/302624655
+85385817,,primary,2,through|through,safe,44.989014,41.921760,https://www.openstreetmap.org/way/85385817
+254026911,переулок Крупской,tertiary,2,through|through,safe,45.027486,41.982789,https://www.openstreetmap.org/way/254026911
+391058726,переулок Макарова,secondary,2,through|through,safe,45.064894,41.937461,https://www.openstreetmap.org/way/391058726
+452284631,улица Попова,tertiary,2,through|through,safe,45.060123,41.952701,https://www.openstreetmap.org/way/452284631
+86715924,улица Южный Обход,primary,3,left;through|through|right,sample,44.990466,41.933076,https://www.openstreetmap.org/way/86715924
+98435228,Октябрьская улица,secondary,2,through|through,safe,45.080223,41.939412,https://www.openstreetmap.org/way/98435228
+85783649,,primary,3,left|through|through,safe,45.050858,42.005656,https://www.openstreetmap.org/way/85783649
+1104902345,улица Андрея Голуба,service,2,through|through,safe,45.023623,41.888119,https://www.openstreetmap.org/way/1104902345
+442550046,улица Мира,secondary,4,left|through|through|right,safe,45.034228,41.940128,https://www.openstreetmap.org/way/442550046
+573922952,улица Доваторцев,secondary,4,left;through|through|through|right,sample,45.034684,41.939485,https://www.openstreetmap.org/way/573922952
+584835644,улица 45-я Параллель,secondary,2,through|through,safe,45.002165,41.898436,https://www.openstreetmap.org/way/584835644
+86716506,улица Южный Обход,primary,2,through|through,safe,44.990371,41.950612,https://www.openstreetmap.org/way/86716506
+676470363,улица Ленина,secondary,4,left|through,sample,45.041263,41.983750,https://www.openstreetmap.org/way/676470363
+669634518,улица Михаила Морозова,residential,2,through|through,safe,45.041449,41.962720,https://www.openstreetmap.org/way/669634518
+1359538237,проспект Карла Маркса,secondary,2,through|through,safe,45.054779,41.998503,https://www.openstreetmap.org/way/1359538237
+270272037,улица Розы Люксембург,tertiary,3,left|through|through,safe,45.039961,41.982596,https://www.openstreetmap.org/way/270272037
+513096646,проспект Кулакова,primary,3,left|through|through,safe,45.063333,41.923327,https://www.openstreetmap.org/way/513096646
+310243937,проспект Кулакова,primary,3,left|through|through,safe,45.079373,41.938486,https://www.openstreetmap.org/way/310243937
+213736070,улица Рогожникова,tertiary,2,through|through,safe,45.003052,41.901469,https://www.openstreetmap.org/way/213736070
+452135238,Апанасенковская улица,secondary,2,through|through,safe,45.049805,42.002967,https://www.openstreetmap.org/way/452135238
+986664908,улица Мира,secondary,4,left|through|through|right,safe,45.036208,41.958062,https://www.openstreetmap.org/way/986664908
+310243933,Старомарьевское шоссе,primary,3,left|through|through,sample,45.055438,42.043497,https://www.openstreetmap.org/way/310243933
+109842197,улица Маяковского,residential,2,through|through,safe,45.038407,41.985815,https://www.openstreetmap.org/way/109842197
+109842196,улица Розы Люксембург,primary,3,left|through|through,safe,45.037990,41.983224,https://www.openstreetmap.org/way/109842196
+237044661,улица Гризодубовой,residential,2,through|through,safe,45.044042,42.000854,https://www.openstreetmap.org/way/237044661
+270272019,улица Мира,secondary,4,left|through|through|right,safe,45.037968,41.974623,https://www.openstreetmap.org/way/270272019
+986664909,улица Ленина,secondary,2,through|through,safe,45.038573,41.958690,https://www.openstreetmap.org/way/986664909
+236589741,улица Пирогова,secondary,2,through|through,safe,44.997629,41.909576,https://www.openstreetmap.org/way/236589741
+304068230,проспект Карла Маркса,secondary,2,through|through,safe,45.054321,41.997186,https://www.openstreetmap.org/way/304068230
+988094384,улица Осипенко,tertiary,2,through|through,safe,45.033324,42.005083,https://www.openstreetmap.org/way/988094384
+304068228,Вокзальная улица,secondary,3,left|through|through,safe,45.055424,41.999331,https://www.openstreetmap.org/way/304068228
+310243907,Объездная улица,primary,4,left|through|through|right,safe,45.045440,42.007291,https://www.openstreetmap.org/way/310243907
+310243904,Объездная улица,primary,4,left|through|through|right,safe,45.054056,42.030038,https://www.openstreetmap.org/way/310243904
+310243903,Объездная улица,primary,4,left|through|through|right,safe,45.054215,42.030054,https://www.openstreetmap.org/way/310243903
+1092344148,переулок Буйнакского,tertiary,2,through|through,safe,45.066356,41.937893,https://www.openstreetmap.org/way/1092344148
+1329019505,Шпаковская улица,secondary,3,left|through|through,safe,45.019651,41.932878,https://www.openstreetmap.org/way/1329019505
+86596059,проспект Карла Маркса,secondary,2,through|through,safe,45.054867,41.997918,https://www.openstreetmap.org/way/86596059
+1230710621,проспект Кулакова,primary,3,left|through|through,safe,45.099438,41.948931,https://www.openstreetmap.org/way/1230710621
+85783658,,primary,2,through|through,safe,45.051296,42.006024,https://www.openstreetmap.org/way/85783658
+85783656,Старомарьевское шоссе,secondary,2,through|through,safe,45.050353,42.005038,https://www.openstreetmap.org/way/85783656
+270271986,Каховский переулок,secondary,4,left|through|through|right,safe,45.049060,42.009158,https://www.openstreetmap.org/way/270271986
+86596050,переулок Ползунова,secondary,2,through|through,safe,45.058660,41.993130,https://www.openstreetmap.org/way/86596050
+85783652,Старомарьевское шоссе,primary,2,through|through,safe,45.051013,42.006503,https://www.openstreetmap.org/way/85783652
+92326511,Керченская улица,tertiary,2,through|through,safe,45.063985,41.993539,https://www.openstreetmap.org/way/92326511
+85783650,Туапсинская улица,secondary,2,through|through,safe,45.050332,42.006008,https://www.openstreetmap.org/way/85783650
+232416775,улица Ломоносова,tertiary,2,through|through,safe,45.040697,41.956986,https://www.openstreetmap.org/way/232416775
+710949021,улица Тухачевского,tertiary,4,left|through|through|right,safe,45.014050,41.916921,https://www.openstreetmap.org/way/710949021
+85783646,Старомарьевское шоссе,secondary,2,through|through,safe,45.050102,42.004982,https://www.openstreetmap.org/way/85783646
+712288920,улица Ленина,secondary,2,through|through,safe,45.038911,41.962150,https://www.openstreetmap.org/way/712288920
+432062842,улица Розы Люксембург,tertiary,2,through|right,sample,45.041659,41.982009,https://www.openstreetmap.org/way/432062842
+303632589,улица Голенева,secondary,2,through|through,safe,45.050952,41.982284,https://www.openstreetmap.org/way/303632589
+28886398,улица Михаила Морозова,residential,2,through|through,safe,45.041929,41.967242,https://www.openstreetmap.org/way/28886398
+86483670,проспект Октябрьской Революции,secondary,2,through|through,safe,45.045535,41.973149,https://www.openstreetmap.org/way/86483670
+1349919880,Магистральная улица,tertiary,2,through|through,safe,44.984725,42.041433,https://www.openstreetmap.org/way/1349919880
+626411104,Октябрьская улица,secondary,2,through|through,safe,45.060283,41.956114,https://www.openstreetmap.org/way/626411104
+384967746,проспект Кулакова,primary,3,left|through|through,safe,45.058927,41.920262,https://www.openstreetmap.org/way/384967746
+309778677,улица Доваторцев,secondary,2,through|through,sample,45.036120,41.940062,https://www.openstreetmap.org/way/309778677
+304506534,улица Дзержинского,tertiary,2,through|through,safe,45.041521,41.947807,https://www.openstreetmap.org/way/304506534
+304506532,проспект Карла Маркса,secondary,2,through|through,safe,45.052138,41.993188,https://www.openstreetmap.org/way/304506532
+452272540,улица Никитина,secondary,2,through|through,safe,45.059013,41.962606,https://www.openstreetmap.org/way/452272540
+701364731,улица Генерала Маргелова,residential,2,through|through,safe,45.023183,41.894708,https://www.openstreetmap.org/way/701364731
+41722153,Партизанская улица,secondary,2,through|through,safe,45.031042,41.970966,https://www.openstreetmap.org/way/41722153
+41722152,улица Артёма,secondary,3,left|through|through,safe,45.033041,41.967197,https://www.openstreetmap.org/way/41722152
+85310320,,secondary,2,through|through,safe,45.021501,41.913905,https://www.openstreetmap.org/way/85310320
+86595998,улица Голенева,secondary,2,through|through,safe,45.048612,41.984240,https://www.openstreetmap.org/way/86595998
+288750082,улица Доваторцев,secondary,2,through|through,sample,45.036649,41.940284,https://www.openstreetmap.org/way/288750082
+987976009,улица Пирогова,secondary,5,left|through|through|through|right,safe,44.999884,41.910324,https://www.openstreetmap.org/way/987976009
+455508959,улица Южный Обход,primary,2,through|through,safe,44.990498,41.950646,https://www.openstreetmap.org/way/455508959
+270359233,улица Пушкина,tertiary,3,left|through|through;right,sample,45.034342,41.964173,https://www.openstreetmap.org/way/270359233
+79262370,улица Гризодубовой,residential,2,through|through,safe,45.041131,42.001399,https://www.openstreetmap.org/way/79262370
+237164030,проспект Октябрьской Революции,residential,2,through|through,safe,45.038948,41.973539,https://www.openstreetmap.org/way/237164030
+85310306,,secondary,2,through|through,safe,45.021003,41.914917,https://www.openstreetmap.org/way/85310306
+90390534,улица Маршала Жукова,residential,2,through|through,safe,45.040938,41.969980,https://www.openstreetmap.org/way/90390534
+437964602,улица Льва Толстого,tertiary,3,left|through|through,safe,45.039878,41.950688,https://www.openstreetmap.org/way/437964602
+304963245,улица Васякина,tertiary,2,through|through,safe,45.055191,41.954904,https://www.openstreetmap.org/way/304963245
+92160522,улица Трунова,tertiary,2,through|through,safe,45.066191,41.982180,https://www.openstreetmap.org/way/92160522
+492788802,Вокзальная улица,secondary,3,left|through|through,safe,45.054959,41.999464,https://www.openstreetmap.org/way/492788802
+988094392,улица Дзержинского,tertiary,2,through|through,safe,45.044964,41.974692,https://www.openstreetmap.org/way/988094392
+85310284,улица Пирогова,secondary,4,left|through|through|right,safe,45.019031,41.915575,https://www.openstreetmap.org/way/85310284
+543284719,улица Дзержинского,secondary,3,left|through|through,safe,45.044673,41.971160,https://www.openstreetmap.org/way/543284719
+74097218,улица Осипенко,tertiary,2,through|through,safe,45.033137,41.993580,https://www.openstreetmap.org/way/74097218
+109850336,улица Дзержинского,tertiary,2,through|through,safe,45.049869,41.993496,https://www.openstreetmap.org/way/109850336
+109850333,Гражданская улица,secondary,2,through|through,safe,45.056932,41.995862,https://www.openstreetmap.org/way/109850333
+236305933,улица Голенева,secondary,3,left|through|through,safe,45.044127,41.986081,https://www.openstreetmap.org/way/236305933
+236511506,улица Тельмана,tertiary,2,through|through,safe,45.028991,41.956224,https://www.openstreetmap.org/way/236511506
+813474409,Заводская улица,primary,3,left|through|through,safe,45.051853,42.006388,https://www.openstreetmap.org/way/813474409
+301994365,проспект Кулакова,primary,3,left|through|through,safe,45.068448,41.928338,https://www.openstreetmap.org/way/301994365
+34958261,Советская улица,secondary,3,left|through|through,safe,45.046779,41.970315,https://www.openstreetmap.org/way/34958261
+85310264,,secondary,2,through|through,safe,45.021784,41.913857,https://www.openstreetmap.org/way/85310264
+236511491,Краснофлотская улица,residential,2,through|through,safe,45.031371,41.946571,https://www.openstreetmap.org/way/236511491
+236511490,Краснофлотская улица,tertiary,2,through|through,safe,45.033253,41.946139,https://www.openstreetmap.org/way/236511490
+984490184,улица Достоевского,secondary,3,left|through|through,safe,45.033616,42.012281,https://www.openstreetmap.org/way/984490184
+236511488,Краснофлотская улица,tertiary,2,through|through,safe,45.035633,41.945673,https://www.openstreetmap.org/way/236511488
+232411826,улица Доваторцев,primary,3,left|through|through,safe,45.028785,41.936812,https://www.openstreetmap.org/way/232411826
+984490179,улица Ленина,secondary,4,left|through,sample,45.043045,42.000393,https://www.openstreetmap.org/way/984490179
+984490178,улица Ленина,secondary,4,left|through,sample,45.043165,42.001636,https://www.openstreetmap.org/way/984490178
+769037060,Кавалерийская улица,tertiary,2,through|through,safe,45.052411,41.958077,https://www.openstreetmap.org/way/769037060
+769037059,улица Фрунзе,secondary,2,through|through,safe,45.052088,41.979274,https://www.openstreetmap.org/way/769037059
+984490175,улица Ленина,secondary,4,left|through,sample,45.042510,41.995302,https://www.openstreetmap.org/way/984490175
+85310251,улица Доваторцев,secondary,3,left|through|through,safe,45.031506,41.938075,https://www.openstreetmap.org/way/85310251
+85310244,,secondary,3,left|through|through,safe,45.021840,41.914747,https://www.openstreetmap.org/way/85310244
+674921344,улица Лермонтова,primary,3,through|through|through;right,sample,45.037352,41.912612,https://www.openstreetmap.org/way/674921344
+391058784,улица Южный Обход,primary,2,through|through,safe,44.991562,41.945435,https://www.openstreetmap.org/way/391058784
+984490167,улица Мира,primary,4,left|through|through|right,safe,45.040222,41.996180,https://www.openstreetmap.org/way/984490167
+984490166,улица Ленина,secondary,4,left|through,sample,45.041549,41.986258,https://www.openstreetmap.org/way/984490166
+275266619,улица Дзержинского,secondary,4,left|through|through|right,safe,45.044263,41.966078,https://www.openstreetmap.org/way/275266619
+984490164,улица Ленина,secondary,4,left|through,sample,45.042028,41.990698,https://www.openstreetmap.org/way/984490164
+301994401,улица Тухачевского,tertiary,4,left|through|through|right,safe,45.013271,41.922011,https://www.openstreetmap.org/way/301994401
+246272165,проспект Кулакова,primary,2,through|through,safe,45.097908,41.949351,https://www.openstreetmap.org/way/246272165
+246272164,проспект Кулакова,primary,2,through|through,safe,45.097702,41.949157,https://www.openstreetmap.org/way/246272164
+702066755,улица Ленина,secondary,2,through|through,safe,45.039195,41.965006,https://www.openstreetmap.org/way/702066755
+302956812,,primary,4,left|through|through|right,safe,45.050692,42.006119,https://www.openstreetmap.org/way/302956812
+984490168,улица Мира,primary,4,left|through|through|right,safe,45.039317,41.987607,https://www.openstreetmap.org/way/984490168
+987961559,Российский проспект,secondary,3,left|through|through,safe,45.021346,41.896193,https://www.openstreetmap.org/way/987961559
+80622406,улица Пирогова,secondary,2,through|through,safe,44.994050,41.920034,https://www.openstreetmap.org/way/80622406
+26551201,улица Черняховского,secondary,2,through|through,safe,45.029648,41.974481,https://www.openstreetmap.org/way/26551201
+80622403,улица 50 лет ВЛКСМ,tertiary,4,left|right,sample,44.999215,41.919682,https://www.openstreetmap.org/way/80622403
+304055196,,secondary,2,through|through,safe,45.040192,41.906876,https://www.openstreetmap.org/way/304055196
+958769337,улица Дзержинского,secondary,2,through|through,safe,45.050339,41.995117,https://www.openstreetmap.org/way/958769337
+986664915,улица Маршала Жукова,residential,2,through|through,safe,45.035323,41.970751,https://www.openstreetmap.org/way/986664915
+77257929,Пражский переулок,residential,2,through|through,safe,44.996418,41.922029,https://www.openstreetmap.org/way/77257929
+86850914,улица Лермонтова,primary,3,through|through|through;right,sample,45.031261,41.937730,https://www.openstreetmap.org/way/86850914
+246920948,Свободная улица,tertiary,2,through|through,safe,45.062982,41.993325,https://www.openstreetmap.org/way/246920948
+1381175557,улица Ивана Щепакина,residential,2,through|through,safe,45.020702,41.895861,https://www.openstreetmap.org/way/1381175557
+1381175556,Российский проспект,secondary,2,through|through,safe,45.020498,41.895861,https://www.openstreetmap.org/way/1381175556
+501968254,улица Дзержинского,secondary,4,left|through|through|right,safe,45.044319,41.966797,https://www.openstreetmap.org/way/501968254
+788754999,улица Пирогова,secondary,4,left|through|through|right,safe,45.015875,41.915213,https://www.openstreetmap.org/way/788754999
+557931120,улица Ленина,secondary,2,through|through,safe,45.036606,41.939775,https://www.openstreetmap.org/way/557931120
+1381175549,улица Ивана Щепакина,residential,2,through|through,safe,45.022137,41.888624,https://www.openstreetmap.org/way/1381175549
+246920935,Свободная улица,tertiary,2,through|through,safe,45.060830,41.990251,https://www.openstreetmap.org/way/246920935
+288750085,улица Ленина,secondary,2,through|through,safe,45.038357,41.956351,https://www.openstreetmap.org/way/288750085
+246920932,Российская улица,tertiary,2,through|through,safe,45.059228,41.991601,https://www.openstreetmap.org/way/246920932
+1038697328,улица Серова,tertiary,4,left|through|through|right,safe,45.032992,42.018710,https://www.openstreetmap.org/way/1038697328
+455238930,Российский проспект,secondary,3,left|through|through,safe,45.023499,41.897943,https://www.openstreetmap.org/way/455238930
+246920928,Российская улица,tertiary,2,through|through,safe,45.059739,41.990351,https://www.openstreetmap.org/way/246920928
+391058725,переулок Буйнакского,tertiary,2,through|through,safe,45.066855,41.932286,https://www.openstreetmap.org/way/391058725
+522129261,,secondary_link,2,through|through,safe,45.024884,41.899502,https://www.openstreetmap.org/way/522129261
+762517602,улица Пирогова,secondary,2,through|through,safe,44.993403,41.923322,https://www.openstreetmap.org/way/762517602
+43548978,улица Дзержинского,tertiary,2,through|through,safe,45.043053,41.957589,https://www.openstreetmap.org/way/43548978
+86483736,улица Маяковского,tertiary,3,left|through|through,safe,45.040276,41.985477,https://www.openstreetmap.org/way/86483736
+85310170,Шпаковская улица,secondary,4,left|through|through|right,safe,45.019776,41.932018,https://www.openstreetmap.org/way/85310170
+411255575,улица 50 лет ВЛКСМ,tertiary,4,left|right,sample,45.012390,41.923710,https://www.openstreetmap.org/way/411255575
+91758675,улица Суворова,residential,2,through|through,safe,45.048592,41.975319,https://www.openstreetmap.org/way/91758675
+302624654,проспект Карла Маркса,secondary,2,through|through,safe,45.053900,41.996360,https://www.openstreetmap.org/way/302624654
+304963246,улица Руставели,tertiary,2,through|through,safe,45.056496,41.951571,https://www.openstreetmap.org/way/304963246
+1087040382,улица Михаила Морозова,residential,2,through|through,safe,45.040346,41.953883,https://www.openstreetmap.org/way/1087040382
+236070830,Шпаковская улица,secondary,4,left|through|through|right,safe,45.020490,41.925505,https://www.openstreetmap.org/way/236070830
+98435318,Октябрьская улица,secondary,2,through|through,safe,45.059326,41.960008,https://www.openstreetmap.org/way/98435318
+240880316,проспект Юности,secondary,2,through|through,safe,45.062352,41.934318,https://www.openstreetmap.org/way/240880316
+1329019506,Шпаковская улица,secondary,2,through;slight_left|through;slight_right,sample,45.019755,41.932327,https://www.openstreetmap.org/way/1329019506
+86483717,Комсомольская улица,residential,2,through|through,safe,45.041911,41.979225,https://www.openstreetmap.org/way/86483717
+27431533,проспект Карла Маркса,secondary,2,through|through,safe,45.047681,41.978619,https://www.openstreetmap.org/way/27431533
+172671210,,secondary,3,left|through|through,safe,45.047905,42.012552,https://www.openstreetmap.org/way/172671210
+244264983,улица Тухачевского,secondary,4,left|through|through|right,safe,45.017057,41.897242,https://www.openstreetmap.org/way/244264983
+1080757162,улица Ивана Щепакина,residential,3,left|through|through,safe,45.021420,41.892418,https://www.openstreetmap.org/way/1080757162
+86483707,переулок Крупской,tertiary,4,left|through;right,sample,45.036108,41.983375,https://www.openstreetmap.org/way/86483707
+98435297,проспект Кулакова,primary,2,through|through,safe,45.081103,41.939727,https://www.openstreetmap.org/way/98435297
+86483700,Зелёный переулок,residential,2,through|through,safe,45.037450,41.980021,https://www.openstreetmap.org/way/86483700
+307146327,улица Космонавтов,primary,2,through|through,safe,45.012535,41.930183,https://www.openstreetmap.org/way/307146327
+584835340,Российский проспект,secondary,3,left|through|through,safe,45.014736,41.894007,https://www.openstreetmap.org/way/584835340
+49900142,,secondary,2,through|through,safe,44.987787,41.921338,https://www.openstreetmap.org/way/49900142
+232416298,улица Добролюбова,residential,2,through|through,safe,45.038314,41.992753,https://www.openstreetmap.org/way/232416298
+232416297,улица Добролюбова,secondary,2,through|through,safe,45.039465,41.991789,https://www.openstreetmap.org/way/232416297
+765488678,улица 45-я Параллель,secondary,2,through|through,safe,45.002267,41.897195,https://www.openstreetmap.org/way/765488678
+286703461,переулок Чкалова,residential,2,through|through,safe,45.041280,41.994557,https://www.openstreetmap.org/way/286703461
+987961549,Российский проспект,secondary,3,left|through|through,safe,45.019166,41.895638,https://www.openstreetmap.org/way/987961549
+302722546,улица Доваторцев,primary,3,left|through|through,safe,45.028123,41.936743,https://www.openstreetmap.org/way/302722546
+302722545,улица Доваторцев,primary,3,left|through|through,safe,45.006921,41.927934,https://www.openstreetmap.org/way/302722545
+302722544,улица Доваторцев,primary,3,left|through|through,safe,45.012279,41.930144,https://www.openstreetmap.org/way/302722544
+302722542,улица Доваторцев,primary,3,left|through|through,safe,45.021975,41.934187,https://www.openstreetmap.org/way/302722542
+498801300,проспект Кулакова,primary,3,left|through|through,safe,45.053981,41.916505,https://www.openstreetmap.org/way/498801300
+498801299,,residential,2,through|through,safe,45.050076,41.916646,https://www.openstreetmap.org/way/498801299
+986664914,улица Маршала Жукова,residential,2,through|through,safe,45.036594,41.970566,https://www.openstreetmap.org/way/986664914
+302956800,Старомарьевское шоссе,primary,3,left|through|through,sample,45.053577,42.025002,https://www.openstreetmap.org/way/302956800
+1175870860,улица Василия Копцева,residential,2,through|through,safe,45.013656,41.892752,https://www.openstreetmap.org/way/1175870860
+77513303,улица Руставели,tertiary,2,through|through,safe,45.062106,41.943762,https://www.openstreetmap.org/way/77513303
+986664912,улица Ленина,secondary,2,through|through,safe,45.037970,41.952463,https://www.openstreetmap.org/way/986664912
+86483727,Киринский мост,tertiary,4,left|through|through|right,safe,45.034792,41.983151,https://www.openstreetmap.org/way/86483727
+151060865,проспект Кулакова,primary,3,left|through|through,safe,45.104290,41.951771,https://www.openstreetmap.org/way/151060865
+41720999,улица Булкина,secondary,3,left|through|through,safe,45.045476,41.967254,https://www.openstreetmap.org/way/41720999
+304972221,улица Вавилова,secondary,2,through|through,safe,45.054959,41.971566,https://www.openstreetmap.org/way/304972221
+109834485,улица Пономарёва,residential,2,through|through,safe,45.023379,41.965214,https://www.openstreetmap.org/way/109834485
+41711802,улица Тельмана,tertiary,2,through|through,safe,45.026988,41.936546,https://www.openstreetmap.org/way/41711802
+144396257,Горная улица,tertiary,2,through|through,safe,45.020541,41.981464,https://www.openstreetmap.org/way/144396257
+323048812,улица Лермонтова,primary,3,through|through|through;right,sample,45.034701,41.968280,https://www.openstreetmap.org/way/323048812
+251073774,улица Пономарёва,residential,2,through|through,safe,45.025737,41.971847,https://www.openstreetmap.org/way/251073774
+98435224,Октябрьская улица,secondary,2,through|through,safe,45.080107,41.939178,https://www.openstreetmap.org/way/98435224
+85649174,Зоотехнический переулок,residential,2,through|through,safe,45.040221,41.960255,https://www.openstreetmap.org/way/85649174
+86308096,улица Никитина,secondary,2,through|through,safe,45.059295,41.962032,https://www.openstreetmap.org/way/86308096
+302956826,улица Доваторцев,primary,3,left|through|through,safe,45.022156,41.933984,https://www.openstreetmap.org/way/302956826
+302956825,улица Доваторцев,primary,3,left|through|through,safe,45.025485,41.935628,https://www.openstreetmap.org/way/302956825
+302956824,улица Доваторцев,primary,3,left|through|through,safe,45.025748,41.935527,https://www.openstreetmap.org/way/302956824
+302956823,проспект Карла Маркса,secondary,2,through|through,safe,45.052968,41.994652,https://www.openstreetmap.org/way/302956823
+86483615,проспект Октябрьской Революции,tertiary,2,through|through,safe,45.046741,41.973433,https://www.openstreetmap.org/way/86483615
+302956821,проспект Карла Маркса,secondary,2,through|through,safe,45.050912,41.988439,https://www.openstreetmap.org/way/302956821
+302956820,,primary,2,through|through,safe,45.050916,42.006308,https://www.openstreetmap.org/way/302956820
+302956818,,primary,2,through|through,safe,45.050564,42.005475,https://www.openstreetmap.org/way/302956818
+302789559,улица Пирогова,secondary,2,through|through,safe,44.997441,41.909869,https://www.openstreetmap.org/way/302789559
+302956816,,primary,2,through|through,safe,45.050457,42.005855,https://www.openstreetmap.org/way/302956816
+302956815,,primary,3,left|through|through,safe,45.051071,42.005920,https://www.openstreetmap.org/way/302956815
+1380624921,улица Тухачевского,tertiary,4,left|through|through|right,safe,45.012878,41.924568,https://www.openstreetmap.org/way/1380624921
+302956813,,secondary,2,through|through,safe,45.014104,41.914946,https://www.openstreetmap.org/way/302956813
+85386319,улица Доваторцев,secondary,4,left;through|through|through|right,sample,45.035431,41.939801,https://www.openstreetmap.org/way/85386319
+232444373,улица Бурмистрова,tertiary,2,through|through,safe,45.062656,41.980197,https://www.openstreetmap.org/way/232444373
+42378029,улица Войтика,secondary,2,through|through,safe,45.051173,41.994202,https://www.openstreetmap.org/way/42378029
+86548842,проспект Октябрьской Революции,residential,2,through|through,safe,45.048051,41.973478,https://www.openstreetmap.org/way/86548842
+302956799,Старомарьевское шоссе,primary,3,left|through|through,sample,45.052139,42.012982,https://www.openstreetmap.org/way/302956799
+302789540,улица Пирогова,secondary,2,through|through,safe,44.997372,41.909347,https://www.openstreetmap.org/way/302789540
+379115246,улица Доваторцев,primary,2,through|through,sample,45.012479,41.929922,https://www.openstreetmap.org/way/379115246
+79263004,улица Репина,tertiary,2,through|through,safe,45.070247,41.990103,https://www.openstreetmap.org/way/79263004
+86548835,улица Булкина,secondary,2,through|through,safe,45.044498,41.967372,https://www.openstreetmap.org/way/86548835
+669634165,улица Михаила Морозова,residential,2,through|through,safe,45.041538,41.963527,https://www.openstreetmap.org/way/669634165
+322741018,улица Лермонтова,primary,3,through|through|through;right,sample,45.032664,41.947806,https://www.openstreetmap.org/way/322741018
+986664913,улица Маршала Жукова,residential,2,through|through,safe,45.034959,41.970798,https://www.openstreetmap.org/way/986664913
+383606376,улица Пушкина,tertiary,3,left|through|through;right,sample,45.037924,41.963439,https://www.openstreetmap.org/way/383606376
+322741005,улица Лермонтова,primary,3,through|through|through;right,sample,45.032380,41.944563,https://www.openstreetmap.org/way/322741005
+513835106,улица Южный Обход,primary,2,through|through,safe,44.984591,41.980646,https://www.openstreetmap.org/way/513835106
+35099516,улица Спартака,residential,2,through|through,safe,45.044164,41.983623,https://www.openstreetmap.org/way/35099516
+987961546,Российский проспект,secondary,4,left|through|through|right,safe,45.016966,41.894869,https://www.openstreetmap.org/way/987961546
+760490847,улица Доваторцев,primary,3,left|through|through,safe,44.989514,41.921779,https://www.openstreetmap.org/way/760490847
+86548804,улица Артёма,secondary,3,left|through|through,safe,45.036916,41.966335,https://www.openstreetmap.org/way/86548804
+159181224,Биологическая улица,tertiary,2,through|through,safe,45.030476,42.008754,https://www.openstreetmap.org/way/159181224
+492788799,,primary,3,left|through|through,safe,44.988506,41.921733,https://www.openstreetmap.org/way/492788799
+1355163047,улица Ивана Щепакина,residential,2,through|through,safe,45.020572,41.896019,https://www.openstreetmap.org/way/1355163047
+86673776,улица Доваторцев,secondary,2,through|through,sample,45.036147,41.940216,https://www.openstreetmap.org/way/86673776
+1355617028,Шпаковская улица,secondary,4,left|through|through|right,safe,45.020381,41.926542,https://www.openstreetmap.org/way/1355617028
+172521239,улица Артёма,secondary,3,left|through|through,safe,45.041727,41.965370,https://www.openstreetmap.org/way/172521239
+172521238,улица Ленина,secondary,2,through|through,safe,45.039479,41.968030,https://www.openstreetmap.org/way/172521238
+172521237,улица Ленина,secondary,3,left|left|through,sample,45.039128,41.911852,https://www.openstreetmap.org/way/172521237
+172521236,улица Ленина,secondary,3,left|left|through,sample,45.039260,41.911858,https://www.openstreetmap.org/way/172521236
+849680871,улица Войтика,secondary,2,through|through,safe,45.052104,41.993324,https://www.openstreetmap.org/way/849680871
+849680870,улица Войтика,secondary,2,through|through,safe,45.052314,41.993195,https://www.openstreetmap.org/way/849680870
+172521233,проспект Кулакова,primary,3,left|through|through,safe,45.045144,41.913107,https://www.openstreetmap.org/way/172521233
+172521232,проспект Кулакова,primary,3,left|through|through,safe,45.063688,41.923884,https://www.openstreetmap.org/way/172521232
+172521231,проспект Кулакова,primary,3,left|through|through,safe,45.057540,41.918879,https://www.openstreetmap.org/way/172521231
+49911926,улица Мира,primary,4,left|through|through|right,safe,45.039802,41.992206,https://www.openstreetmap.org/way/49911926
+1255919299,,unclassified,2,through|through,safe,45.062015,41.923683,https://www.openstreetmap.org/way/1255919299
+1255919298,проспект Юности,secondary,2,through|through,safe,45.062120,41.923225,https://www.openstreetmap.org/way/1255919298
+86548775,улица Дзержинского,tertiary,2,through|through,safe,45.047552,41.985579,https://www.openstreetmap.org/way/86548775
+256569288,улица Ленина,secondary,2,through|through,safe,45.040384,41.976214,https://www.openstreetmap.org/way/256569288
+302624659,улица Мира,primary,4,left|through|through|right,safe,45.038973,41.984323,https://www.openstreetmap.org/way/302624659
+236070837,улица Доваторцев,primary,3,left|through|through,safe,45.027047,41.936077,https://www.openstreetmap.org/way/236070837
+1255919297,,unclassified,2,through|through,safe,45.060214,41.922308,https://www.openstreetmap.org/way/1255919297
+584836081,улица Тухачевского,secondary,2,through|through,safe,45.017409,41.894904,https://www.openstreetmap.org/way/584836081
+86548763,улица Дзержинского,secondary,3,left|through|through,safe,45.044463,41.968642,https://www.openstreetmap.org/way/86548763
+27468681,улица Пирогова,secondary,2,through|through,safe,45.021060,41.915102,https://www.openstreetmap.org/way/27468681
+109835302,улица Черняховского,residential,2,through|through,safe,45.027621,41.974773,https://www.openstreetmap.org/way/109835302
+323048815,улица Лермонтова,primary,3,through|through|through;right,sample,45.033954,41.961060,https://www.openstreetmap.org/way/323048815
+323048814,улица Лермонтова,primary,3,through|through|through;right,sample,45.033132,41.952233,https://www.openstreetmap.org/way/323048814
+323048813,улица Лермонтова,primary,3,through|through|through;right,sample,45.034139,41.961684,https://www.openstreetmap.org/way/323048813
+988325778,улица Доваторцев,primary,3,left|through|through,safe,44.991586,41.922593,https://www.openstreetmap.org/way/988325778
+323048811,улица Лермонтова,primary,3,through|through|through;right,sample,45.034918,41.969439,https://www.openstreetmap.org/way/323048811
+86548755,улица Дзержинского,secondary,4,left|through|through|right,safe,45.044212,41.965375,https://www.openstreetmap.org/way/86548755
+323048809,улица Лермонтова,primary,3,through|through|through;right,sample,45.033653,41.956451,https://www.openstreetmap.org/way/323048809
+579609713,Безымянный проспект,secondary,2,through|through,safe,45.024817,41.900278,https://www.openstreetmap.org/way/579609713
+323048804,улица Лермонтова,primary,3,through|through|through;right,sample,45.034297,41.964350,https://www.openstreetmap.org/way/323048804
+988325769,проспект Кулакова,primary,5,left|through|through|through|right,safe,45.039997,41.911731,https://www.openstreetmap.org/way/988325769
+86548745,улица Дзержинского,secondary,2,through|through,safe,45.044385,41.967630,https://www.openstreetmap.org/way/86548745
+307146325,улица Космонавтов,primary,2,through|through,safe,45.012514,41.930366,https://www.openstreetmap.org/way/307146325
+878082524,улица Железнодорожная,tertiary,2,through|through,safe,45.058972,41.991068,https://www.openstreetmap.org/way/878082524
+323048796,улица Лермонтова,primary,3,through|through|through;right,sample,45.035730,41.976018,https://www.openstreetmap.org/way/323048796
+323048795,улица Лермонтова,primary,3,through|through|through;right,sample,45.035442,41.975292,https://www.openstreetmap.org/way/323048795
+310243924,Объездная улица,primary,4,left|through|through|right,safe,45.048741,42.016095,https://www.openstreetmap.org/way/310243924
+92326490,Коллективная улица,tertiary,2,through|through,safe,45.064434,41.992369,https://www.openstreetmap.org/way/92326490
+304500069,,residential,4,left|through|through|right,safe,44.998793,41.919538,https://www.openstreetmap.org/way/304500069
+210941078,улица Пирогова,secondary,2,through|through,safe,44.997798,41.909763,https://www.openstreetmap.org/way/210941078
+93386085,улица Косенко,residential,2,through|through,safe,45.046637,42.000430,https://www.openstreetmap.org/way/93386085
+252808770,Апанасенковская улица,secondary,2,through|through,safe,45.050092,41.997241,https://www.openstreetmap.org/way/252808770
+49989063,улица Куйбышева,tertiary,2,through|through,safe,45.024940,41.963300,https://www.openstreetmap.org/way/49989063
+91343075,улица Вавилова,secondary,2,through|through,safe,45.056940,41.968846,https://www.openstreetmap.org/way/91343075
+159144201,улица 45-я Параллель,secondary,4,left|through|through|right,safe,45.001511,41.902395,https://www.openstreetmap.org/way/159144201
+80622362,1-й Параллельный проезд,residential,2,through|through,safe,44.999579,41.928782,https://www.openstreetmap.org/way/80622362
+93386062,улица Лермонтова,secondary,2,left|through,sample,45.038159,41.987657,https://www.openstreetmap.org/way/93386062
+379721647,улица Ленина,secondary,2,through|through,safe,45.036645,41.940073,https://www.openstreetmap.org/way/379721647
+1304775000,улица Доваторцев,secondary,4,left;through|through|through|right,sample,45.032146,41.938407,https://www.openstreetmap.org/way/1304775000
+85639805,улица Розы Люксембург,tertiary,2,through|right,sample,45.044545,41.981061,https://www.openstreetmap.org/way/85639805
+448759679,улица Ломоносова,tertiary,2,through|through,safe,45.034985,41.958215,https://www.openstreetmap.org/way/448759679
+86851045,улица Доваторцев,secondary,3,left|through|through,safe,45.031222,41.937882,https://www.openstreetmap.org/way/86851045
+607771260,улица Доваторцев,secondary,2,through|through,sample,45.035830,41.939958,https://www.openstreetmap.org/way/607771260
+109844407,улица Голенева,secondary,3,left|through|through,safe,45.046332,41.985414,https://www.openstreetmap.org/way/109844407
+1092344149,переулок Буйнакского,tertiary,2,through|through,safe,45.066318,41.938775,https://www.openstreetmap.org/way/1092344149
+232411217,улица Пирогова,secondary,2,through|through,safe,44.997812,41.909544,https://www.openstreetmap.org/way/232411217
+232411430,улица Доваторцев,primary,3,left|through|through,safe,45.030783,41.937669,https://www.openstreetmap.org/way/232411430
+624727014,улица Южный Обход,primary,3,left;through|through|right,sample,44.991683,41.944968,https://www.openstreetmap.org/way/624727014
+302624658,улица Голенева,secondary,2,through|through,safe,45.049594,41.983599,https://www.openstreetmap.org/way/302624658
+86423235,улица Серова,secondary,2,through|through,safe,45.024550,41.935576,https://www.openstreetmap.org/way/86423235
+757718258,улица Коломийцева,residential,2,through|through,safe,45.097875,41.937547,https://www.openstreetmap.org/way/757718258
+79507285,улица Пушкина,residential,3,left|through|through;right,sample,45.040236,41.962961,https://www.openstreetmap.org/way/79507285

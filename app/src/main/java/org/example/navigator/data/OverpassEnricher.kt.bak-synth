@@ -1,0 +1,249 @@
+package org.example.navigator.data
+
+import android.util.Log
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.FormBody
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import org.json.JSONObject
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
+import kotlin.math.asin
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.math.sqrt
+
+object OverpassEnricher {
+
+    private val client = OkHttpClient.Builder()
+        .connectTimeout(4, TimeUnit.SECONDS)
+        .readTimeout(10, TimeUnit.SECONDS)
+        .callTimeout(12, TimeUnit.SECONDS)
+        .build()
+
+    private val servers = listOf(
+        "https://overpass-api.de/api/interpreter",
+        "https://overpass.kumi.systems/api/interpreter"
+    )
+
+    private const val MATCH_RADIUS_M = 250.0
+    private val bboxCache = ConcurrentHashMap<String, List<WayLanes>>()
+
+    data class WayLanes(
+        val points: List<LatLon>,
+        val lanes: List<LaneInfo>,
+        val lanesCount: Int,
+        val highway: String,
+        val name: String,
+        val hasTurnLanes: Boolean,
+        val oneway: Boolean
+    )
+
+    suspend fun enrich(route: RouteResult): RouteResult = withContext(Dispatchers.IO) {
+        if (route.points.isEmpty()) return@withContext route
+        try {
+            val minLat = route.points.minOf { it.lat } - 0.002
+            val maxLat = route.points.maxOf { it.lat } + 0.002
+            val minLon = route.points.minOf { it.lon } - 0.002
+            val maxLon = route.points.maxOf { it.lon } + 0.002
+            val key = "%.3f_%.3f_%.3f_%.3f".format(minLat, minLon, maxLat, maxLon)
+
+            val ways = bboxCache[key] ?: run {
+                val fetched = fetchWays(minLat, minLon, maxLat, maxLon)
+                if (fetched.isNotEmpty()) {
+                    if (bboxCache.size > 60) bboxCache.clear()
+                    bboxCache[key] = fetched
+                }
+                fetched
+            }
+            Log.d("Overpass", "ways: ${ways.size} (turn: ${ways.count { it.hasTurnLanes }})")
+            if (ways.isEmpty()) return@withContext route
+
+            var realCount = 0
+            val enriched = route.steps.map { step ->
+                if (step.lanes.isNotEmpty()) return@map step
+                val real = findBestWay(step, ways) ?: return@map step
+                realCount++
+                step.copy(lanes = real.lanes)
+            }
+            Log.d("Overpass", "real=$realCount / ${route.steps.size}")
+            route.copy(steps = enriched)
+        } catch (e: Exception) { Log.e("Overpass", "enrich failed", e); route }
+    }
+
+    private fun findBestWay(step: RouteStep, ways: List<WayLanes>): WayLanes? {
+        val stepName = step.streetName.lowercase().trim()
+            .replace(Regex("[\\s·]+"), " ")
+            .replace(Regex("\\s+"), " ")
+
+        if (stepName.isNotBlank() && stepName.length >= 3) {
+            var best: WayLanes? = null
+            var bestDist = Double.MAX_VALUE
+            for (w in ways) {
+                if (w.name.isBlank()) continue
+                val wName = w.name.lowercase().trim().replace(Regex("\\s+"), " ")
+                val match = wName == stepName || wName.contains(stepName) || stepName.contains(wName)
+                if (!match) continue
+                for (p in w.points) {
+                    val d = haversine(step.point.lat, step.point.lon, p.lat, p.lon)
+                    if (d < bestDist && d < 300.0) { bestDist = d; best = w }
+                }
+            }
+            if (best != null) return best
+        }
+
+        var bestTurn: WayLanes? = null
+        var bestTurnDist = Double.MAX_VALUE
+        var bestLanes: WayLanes? = null
+        var bestLanesDist = Double.MAX_VALUE
+        for (w in ways) for (p in w.points) {
+            val d = haversine(step.point.lat, step.point.lon, p.lat, p.lon)
+            if (d >= MATCH_RADIUS_M) continue
+            if (w.hasTurnLanes && d < bestTurnDist) { bestTurnDist = d; bestTurn = w }
+            if (d < bestLanesDist) { bestLanesDist = d; bestLanes = w }
+        }
+        return bestTurn ?: bestLanes
+    }
+
+    private fun fetchWays(minLat: Double, minLon: Double, maxLat: Double, maxLon: Double): List<WayLanes> {
+        val query = """
+            [out:json][timeout:15];
+            (
+              way["lanes"]($minLat,$minLon,$maxLat,$maxLon);
+              way["lanes:forward"]($minLat,$minLon,$maxLat,$maxLon);
+              way["lanes:backward"]($minLat,$minLon,$maxLat,$maxLon);
+              way["turn:lanes"]($minLat,$minLon,$maxLat,$maxLon);
+              way["turn:lanes:forward"]($minLat,$minLon,$maxLat,$maxLon);
+              way["turn:lanes:backward"]($minLat,$minLon,$maxLat,$maxLon);
+            );
+            out geom tags;
+        """.trimIndent()
+
+        for (server in servers) {
+            try {
+                val body = client.newCall(
+                    Request.Builder().url(server)
+                        .post(FormBody.Builder().add("data", query).build())
+                        .header("User-Agent", "NavigatorApp/2.0").build()
+                ).execute().use { if (!it.isSuccessful) null else it.body?.string() } ?: continue
+
+                val json = JSONObject(body)
+                val els = json.optJSONArray("elements") ?: continue
+                val out = mutableListOf<WayLanes>()
+
+                for (i in 0 until els.length()) {
+                    try {
+                        val el = els.getJSONObject(i)
+                        if (el.optString("type") != "way") continue
+                        val tags = el.optJSONObject("tags") ?: continue
+                        val geom = el.optJSONArray("geometry") ?: continue
+                        if (geom.length() < 2) continue
+
+                        val pts = (0 until geom.length()).mapNotNull { j ->
+                            try {
+                                val o = geom.getJSONObject(j)
+                                LatLon(o.getDouble("lat"), o.getDouble("lon"))
+                            } catch (_: Exception) { null }
+                        }
+                        if (pts.size < 2) continue
+
+                        val hw = tags.optString("highway", "")
+                        if (hw in listOf("footway","path","cycleway","steps","pedestrian",
+                                         "track","bridleway","construction","proposed")) continue
+
+                        val parsed = parseLanes(tags)
+                        if (parsed.isEmpty()) continue
+
+                        val hasTurn = tags.optString("turn:lanes","").isNotBlank() ||
+                                     tags.optString("turn:lanes:forward","").isNotBlank() ||
+                                     tags.optString("turn:lanes:backward","").isNotBlank()
+                        val oneway = tags.optString("oneway","") in listOf("yes","1","true")
+
+                        out.add(WayLanes(pts, parsed, parsed.size, hw,
+                            tags.optString("name", ""), hasTurn, oneway))
+                    } catch (_: Exception) {}
+                }
+                if (out.isNotEmpty()) return out
+            } catch (e: Exception) { Log.w("Overpass", "$server failed: ${e.message}") }
+        }
+        return emptyList()
+    }
+
+    private fun parseLanes(tags: JSONObject): List<LaneInfo> {
+        val turn = tags.optString("turn:lanes", "")
+            .ifBlank { tags.optString("turn:lanes:forward", "") }
+            .ifBlank { tags.optString("turn:lanes:backward", "") }
+        if (turn.isNotBlank()) {
+            val p = parseTurnLanes(turn)
+            if (p.isNotEmpty()) return p
+        }
+        val total = tags.optString("lanes", "").toIntOrNull()
+            ?: tags.optString("lanes:forward", "").toIntOrNull()?.let { it * 2 }
+            ?: tags.optString("lanes:backward", "").toIntOrNull()?.let { it * 2 }
+            ?: 0
+        if (total >= 2) return List(total) { LaneInfo(true, listOf("straight")) }
+        return emptyList()
+    }
+
+    private fun parseTurnLanes(tl: String): List<LaneInfo> {
+        if (tl.isBlank()) return emptyList()
+        return tl.split("|").map { part ->
+            val raw = part.trim()
+            if (raw.isBlank() || raw == "none") return@map LaneInfo(true, listOf("straight"))
+            val ind = raw.split(";").mapNotNull { r ->
+                when (r.trim().lowercase()) {
+                    "left" -> "left"
+                    "slight_left","slight left" -> "slight left"
+                    "sharp_left","sharp left" -> "sharp left"
+                    "right" -> "right"
+                    "slight_right","slight right" -> "slight right"
+                    "sharp_right","sharp right" -> "sharp right"
+                    "through","straight","none" -> "straight"
+                    "reverse","uturn","u_turn" -> "uturn"
+                    "merge_to_left","merge_left" -> "slight left"
+                    "merge_to_right","merge_right" -> "slight right"
+                    else -> null
+                }
+            }.ifEmpty { listOf("straight") }
+            LaneInfo(true, ind)
+        }
+    }
+
+    private fun haversine(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
+        val r = 6371000.0
+        val dLat = Math.toRadians(lat2 - lat1)
+        val dLon = Math.toRadians(lon2 - lon1)
+        val a = sin(dLat/2)*sin(dLat/2) + cos(Math.toRadians(lat1))*cos(Math.toRadians(lat2))*sin(dLon/2)*sin(dLon/2)
+        return 2 * r * asin(sqrt(a))
+    }
+
+    suspend fun findCitiesInBox(minLat: Double, minLon: Double, maxLat: Double, maxLon: Double,
+        limit: Int = 10): List<Triple<Double, Double, String>> = withContext(Dispatchers.IO) {
+        try {
+            val q = """
+                [out:json][timeout:10];
+                node[place~"^(city|town)$"]($minLat,$minLon,$maxLat,$maxLon);
+                out;
+            """.trimIndent()
+            val body = client.newCall(
+                Request.Builder().url("https://overpass.kumi.systems/api/interpreter")
+                    .post(FormBody.Builder().add("data", q).build())
+                    .header("User-Agent", "NavigatorApp/2.0").build()
+            ).execute().use { it.body?.string() } ?: return@withContext emptyList()
+            val json = JSONObject(body)
+            val els = json.optJSONArray("elements") ?: return@withContext emptyList()
+            val res = mutableListOf<Triple<Double, Double, String>>()
+            for (i in 0 until minOf(els.length(), limit * 2)) {
+                try {
+                    val el = els.getJSONObject(i)
+                    val tags = el.optJSONObject("tags") ?: continue
+                    val name = tags.optString("name", "")
+                    if (name.isBlank()) continue
+                    res.add(Triple(el.getDouble("lat"), el.getDouble("lon"), name))
+                } catch (_: Exception) {}
+            }
+            res.take(limit)
+        } catch (_: Exception) { emptyList() }
+    }
+}

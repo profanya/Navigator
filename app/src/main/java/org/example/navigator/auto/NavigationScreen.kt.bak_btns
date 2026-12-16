@@ -1,0 +1,708 @@
+package org.example.navigator.auto
+
+import android.content.Intent
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.Rect
+import android.graphics.RectF
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
+import androidx.car.app.AppManager
+import androidx.car.app.CarContext
+import androidx.car.app.Screen
+import androidx.car.app.SurfaceCallback
+import androidx.car.app.SurfaceContainer
+import androidx.car.app.model.Action
+import androidx.car.app.model.ActionStrip
+import androidx.car.app.model.CarIcon
+import androidx.car.app.model.DateTimeWithZone
+import androidx.car.app.model.Distance
+import androidx.car.app.model.ItemList
+import androidx.car.app.model.ListTemplate
+import androidx.car.app.model.MessageTemplate
+import androidx.car.app.model.PlaceListMapTemplate
+import androidx.car.app.model.Row
+import androidx.car.app.model.Template
+import androidx.car.app.navigation.model.Lane
+import androidx.car.app.navigation.model.LaneDirection
+import androidx.car.app.navigation.model.Maneuver
+import androidx.car.app.navigation.model.NavigationTemplate
+import androidx.car.app.navigation.model.RoutingInfo
+import androidx.car.app.navigation.model.Step
+import androidx.car.app.navigation.model.TravelEstimate
+import androidx.core.graphics.drawable.IconCompat
+import org.example.navigator.R
+import org.example.navigator.data.CameraState
+import org.example.navigator.data.LaneInfo
+import org.example.navigator.data.LatLon
+import org.example.navigator.data.ManeuverKind
+import org.example.navigator.data.NavBus
+import org.example.navigator.data.NavManeuver
+import org.example.navigator.data.NavSnapshot
+import org.example.navigator.data.Place
+import org.example.navigator.data.QuickPlaces
+import org.example.navigator.data.TileProvider
+import java.util.TimeZone
+import kotlin.math.abs
+import kotlin.math.floor
+import kotlin.math.ln
+import kotlin.math.pow
+import kotlin.math.tan
+
+class NavigationScreen(carContext: CarContext) : Screen(carContext) {
+
+    @Volatile private var snap: NavSnapshot? = null
+    @Volatile private var mapOnPhone: Boolean = true
+    @Volatile private var phoneTab: String = "map"
+    @Volatile private var navigating: Boolean = false
+
+    private var surface: android.view.Surface? = null
+    private var sw = 0; private var sh = 0
+    @Volatile private var running = false
+    private var thread: Thread? = null
+    @Volatile private var surfaceAttached = false
+
+    // ─── Камера ───
+    @Volatile private var camLat: Double = 0.0
+    @Volatile private var camLon: Double = 0.0
+    @Volatile private var camZoom: Double = 16.0
+    @Volatile private var targetLat: Double = 0.0
+    @Volatile private var targetLon: Double = 0.0
+    @Volatile private var targetZoom: Double = 16.0
+    @Volatile private var firstFix: Boolean = false
+    private val lerpSpeed = 0.11f
+
+    // ─── Bearing ───
+    @Volatile private var prevLat: Double = 0.0
+    @Volatile private var prevLon: Double = 0.0
+    @Volatile private var userBearing: Float = 0f
+
+    // ─── Dirty flag ───
+    @Volatile private var dirty = true
+    @Volatile private var followUser: Boolean = true
+    @Volatile private var smoothedDistance: Double = 0.0
+    @Volatile private var lastInstruction: String = ""
+    @Volatile private var lastDistTickMs: Long = 0L
+    private var lastDrawMs = 0L
+    private val minFrameIntervalMs = 33L
+
+    private val tiles = TileProvider(carContext)
+    private val main = Handler(Looper.getMainLooper())
+
+    private val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
+    private val routePaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val userPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val arrowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    private val BG = Color.parseColor("#E8F5E9")
+    private val ROUTE = Color.parseColor("#1268CC")
+    private val USER_BLUE = Color.parseColor("#0061FF")
+    private val WHITE = Color.WHITE
+    private val GREEN = Color.parseColor("#2E7D32")
+
+    private val surfaceCallback = object : SurfaceCallback {
+        override fun onSurfaceAvailable(c: SurfaceContainer) {
+            try {
+                surface = c.surface
+                sw = c.width; sh = c.height
+                dirty = true
+                startLoop()
+                Log.e(TAG, "Surface: ${c.width}x${c.height}")
+            } catch (e: Throwable) { Log.e(TAG, "surfaceAvailable", e) }
+        }
+        override fun onSurfaceDestroyed(c: SurfaceContainer) { stopLoop(); surface = null }
+        override fun onVisibleAreaChanged(a: Rect) {}
+        override fun onStableAreaChanged(a: Rect) {}
+        override fun onScroll(dx: Float, dy: Float) {}
+        override fun onScale(fx: Float, fy: Float, sf: Float) {
+            if (sf == 1f) return
+            followUser = false
+            camZoom = (camZoom + ln(sf.toDouble()) / ln(2.0)).coerceIn(8.0, 19.0)
+            targetZoom = camZoom
+            dirty = true
+        }
+        override fun onFling(vx: Float, vy: Float) {}
+    }
+
+    init {
+        try {
+            snap = NavBus.snapshot.value
+            mapOnPhone = NavBus.mapOnPhone.value
+            phoneTab = NavBus.phoneTab.value
+            navigating = (snap?.routePoints?.size ?: 0) > 0
+
+            NavBus.observer = { s ->
+                snap = s
+                val wasNav = navigating
+                    navigating = (s?.routePoints?.size ?: 0) > 0
+                    if (wasNav != navigating) updateSurface()
+                if (s != null && s.userLat != 0.0 && s.userLon != 0.0) {
+                    if (followUser) {
+                        targetLat = s.userLat
+                        targetLon = s.userLon
+                        targetZoom = zoomForSpeed(s.speedKmh)
+                    }
+                    // Обновляем bearing
+                    if (prevLat != 0.0 && prevLon != 0.0) {
+                        val dist = haversine(prevLat, prevLon, s.userLat, s.userLon)
+                        if (dist > 3.0) {
+                            val newBearing = bearingBetween(prevLat, prevLon, s.userLat, s.userLon)
+                            userBearing = smoothBearing(userBearing, newBearing)
+                        }
+                    }
+                    prevLat = s.userLat
+                    prevLon = s.userLon
+                    val targetDist = s.distanceToManeuver
+                    if (lastInstruction != s.instruction) {
+                        smoothedDistance = targetDist
+                        lastInstruction = s.instruction
+                    } else if (smoothedDistance <= 0.0) {
+                        smoothedDistance = targetDist
+                    } else {
+                        smoothedDistance = smoothedDistance * 0.7 + targetDist * 0.3
+                    }
+                }
+                dirty = true
+                invalidateOnMain()
+            }
+
+            NavBus.mapOnPhoneObserver = { p ->
+                mapOnPhone = p
+                updateSurface()
+                invalidateOnMain()
+            }
+
+            NavBus.phoneTabObserver = { t ->
+                phoneTab = t
+                dirty = true
+                updateSurface()
+                invalidateOnMain()
+            }
+
+            NavBus.cameraObserver = { cam ->
+                if (followUser) {
+                    targetLat = cam.lat; targetLon = cam.lon; targetZoom = cam.zoom
+                    firstFix = true
+                    dirty = true
+                    invalidateOnMain()
+                }
+            }
+
+            NavBus.setCarConnected(true)
+            NavBus.heartbeatFromCar()
+            updateSurface()
+        } catch (e: Throwable) { Log.e(TAG, "init", e) }
+    }
+
+    private fun invalidateOnMain() { main.post { try { invalidate() } catch (_: Throwable) {} } }
+
+    private fun updateSurface() {
+        val want = navigating
+        if (want && !surfaceAttached) {
+            try {
+                carContext.getCarService(AppManager::class.java).setSurfaceCallback(surfaceCallback)
+                surfaceAttached = true
+            } catch (e: Throwable) { Log.e(TAG, "attach", e) }
+        } else if (!want && surfaceAttached) {
+            try {
+                carContext.getCarService(AppManager::class.java).setSurfaceCallback(null)
+                surfaceAttached = false
+                stopLoop()
+            } catch (e: Throwable) { Log.e(TAG, "detach", e) }
+        }
+        if (want) {
+            dirty = true
+            if (surface != null && !running) startLoop()
+            invalidateOnMain()
+        }
+    }
+
+    private fun startLoop() {
+        if (running && thread?.isAlive == true) return
+        running = true
+        thread = Thread {
+            while (running) {
+                val now = System.currentTimeMillis()
+                if (dirty && (now - lastDrawMs) >= minFrameIntervalMs) {
+                    try { renderFrame() } catch (e: Throwable) { Log.e(TAG, "frame", e) }
+                    lastDrawMs = System.currentTimeMillis()
+                }
+                if ((now - lastDrawMs) > 2000 && !mapOnPhone && phoneTab == "map" && surface != null) {
+                    dirty = true
+                }
+                try { Thread.sleep(12) } catch (_: Throwable) {}
+            }
+        }.also { it.isDaemon = true; it.start() }
+    }
+
+    private fun stopLoop() {
+        running = false
+        try { thread?.join(500) } catch (_: Throwable) {}
+        thread = null
+    }
+
+    private fun renderFrame() {
+        if (!navigating) return
+        val s = surface ?: return
+        if (sw <= 0 || sh <= 0) return
+        val c = try { s.lockCanvas(null) } catch (_: Throwable) { return } ?: return
+        try {
+            drawEverything(c, sw.toFloat(), sh.toFloat())
+            dirty = false
+        } finally { try { s.unlockCanvasAndPost(c) } catch (_: Throwable) {} }
+    }
+
+    private fun drawEverything(c: Canvas, w: Float, h: Float) {
+        val nowMs = System.currentTimeMillis()
+        if (lastDistTickMs > 0L && snap != null && smoothedDistance > 1.0) {
+            val dtSec = (nowMs - lastDistTickMs) / 1000.0
+            if (dtSec in 0.01..2.0) {
+                smoothedDistance = (smoothedDistance - (snap!!.speedKmh / 3.6) * dtSec).coerceAtLeast(0.0)
+            }
+        }
+        lastDistTickMs = nowMs
+        val s = snap
+        if (!firstFix && s != null && s.userLat != 0.0 && s.userLon != 0.0) {
+            camLat = s.userLat; camLon = s.userLon
+            targetLat = s.userLat; targetLon = s.userLon
+            camZoom = 16.0; targetZoom = 16.0
+            firstFix = true
+        }
+
+        if (firstFix) {
+            val dLat = targetLat - camLat
+            val dLon = targetLon - camLon
+            val dZoom = targetZoom - camZoom
+            if (abs(dLat) > 1e-7 || abs(dLon) > 1e-7 || abs(dZoom) > 0.005) {
+                camLat += dLat * lerpSpeed
+                camLon += dLon * lerpSpeed
+                camZoom += dZoom * lerpSpeed
+                dirty = true
+            } else {
+                camLat = targetLat; camLon = targetLon; camZoom = targetZoom
+            }
+        }
+
+        c.drawColor(BG)
+        if (camLat == 0.0 && camLon == 0.0) {
+            drawUserCursor(c, w, h, userBearing)
+            return
+        }
+
+        val z = camZoom.toInt().coerceIn(8, 19)
+        val ctr = latLonToTile(camLat, camLon, z)
+        val tilesMissing = drawTiles(c, w, h, z, ctr.first, ctr.second)
+        if (tilesMissing) dirty = true
+
+        if (s != null && s.routePoints.size >= 2)
+            drawRoute(c, w, h, s.routePoints, z, ctr.first, ctr.second)
+
+        drawUserCursor(c, w, h, userBearing)
+        drawManeuverCorner(c, w, h, s?.instruction ?: "")
+    }
+
+    private fun drawTiles(c: Canvas, w: Float, h: Float, z: Int, cfx: Double, cfy: Double): Boolean {
+        val ts = 256
+        val worldTiles = 1 shl z
+        val leftT = floor(cfx - (w / 2f / ts) - 1).toInt()
+        val rightT = floor(cfx + (w / 2f / ts) + 1).toInt()
+        val topT = floor(cfy - (h / 2f / ts) - 1).toInt()
+        val botT = floor(cfy + (h / 2f / ts) + 1).toInt()
+        var missing = false
+        for (tx in leftT..rightT) for (ty in topT..botT) {
+            if (ty < 0 || ty >= worldTiles) continue
+            val wx = ((tx % worldTiles) + worldTiles) % worldTiles
+            val dx = (w / 2f + (tx - cfx).toFloat() * ts)
+            val dy = (h / 2f + (ty - cfy).toFloat() * ts)
+            val dst = RectF(dx, dy, dx + ts, dy + ts)
+            val bmp = tiles.getCached(z, wx, ty)
+            if (bmp != null) c.drawBitmap(bmp, null, dst, paint)
+            else if (!tiles.isFailed(z, wx, ty)) {
+                tiles.request(z, wx, ty) { dirty = true; invalidateOnMain() }
+                missing = true
+            }
+        }
+        return missing
+    }
+
+    private fun drawRoute(c: Canvas, w: Float, h: Float, pts: List<LatLon>, z: Int, cfx: Double, cfy: Double) {
+        val path = Path(); var started = false; val ts = 256
+        for (p in pts) {
+            val tp = latLonToTile(p.lat, p.lon, z)
+            val x = (w / 2f + (tp.first - cfx).toFloat() * ts)
+            val y = (h / 2f + (tp.second - cfy).toFloat() * ts)
+            if (!started) { path.moveTo(x, y); started = true } else path.lineTo(x, y)
+        }
+        routePaint.style = Paint.Style.STROKE
+        routePaint.strokeCap = Paint.Cap.ROUND
+        routePaint.strokeJoin = Paint.Join.ROUND
+        routePaint.strokeWidth = 12f
+        routePaint.color = 0x33000000
+        c.drawPath(path, routePaint)
+        routePaint.strokeWidth = 6f
+        routePaint.color = ROUTE
+        c.drawPath(path, routePaint)
+    }
+
+    /** Курсор навигации — треугольник как у Яндекса. */
+    private fun drawUserCursor(c: Canvas, w: Float, h: Float, bearing: Float) {
+        val cx = w / 2f
+        val cy = h / 2f
+        val sz = 56f
+
+        c.save()
+        c.translate(cx, cy)
+        c.rotate(bearing)
+
+        val noseY = -sz
+        val baseY = sz * 0.7f
+        val halfWidth = sz * 0.65f
+
+        val triPath = Path().apply {
+            moveTo(0f, noseY)
+            lineTo(halfWidth, baseY)
+            lineTo(-halfWidth, baseY)
+            close()
+        }
+
+        // Тень
+        arrowPaint.style = Paint.Style.FILL
+        arrowPaint.color = 0x99000000.toInt()
+        c.save()
+        c.translate(3f, 5f)
+        c.drawPath(triPath, arrowPaint)
+        c.restore()
+
+        // Белая обводка
+        arrowPaint.style = Paint.Style.FILL
+        arrowPaint.color = WHITE
+        c.drawPath(triPath, arrowPaint)
+
+        // Синяя заливка
+        val innerPath = Path().apply {
+            moveTo(0f, noseY + 6f)
+            lineTo(halfWidth - 5f, baseY - 5f)
+            lineTo(-halfWidth + 5f, baseY - 5f)
+            close()
+        }
+        arrowPaint.color = USER_BLUE
+        c.drawPath(innerPath, arrowPaint)
+
+        // Чёрная тонкая обводка
+        arrowPaint.style = Paint.Style.STROKE
+        arrowPaint.strokeWidth = 2f
+        arrowPaint.strokeJoin = Paint.Join.ROUND
+        arrowPaint.color = 0x99000000.toInt()
+        c.drawPath(triPath, arrowPaint)
+
+        c.restore()
+    }
+
+    /** Стрелка манёвра в углу + луч направления. */
+    private fun drawManeuverCorner(c: Canvas, w: Float, h: Float, instr: String) {
+        val kind = NavManeuver.kindOf(instr)
+        val angle = when (kind) {
+            ManeuverKind.LEFT, ManeuverKind.SHARP_LEFT, ManeuverKind.SLIGHT_LEFT,
+            ManeuverKind.FORK_LEFT, ManeuverKind.MERGE_LEFT, ManeuverKind.EXIT_LEFT -> -35f
+            ManeuverKind.RIGHT, ManeuverKind.SHARP_RIGHT, ManeuverKind.SLIGHT_RIGHT,
+            ManeuverKind.FORK_RIGHT, ManeuverKind.MERGE_RIGHT, ManeuverKind.EXIT_RIGHT -> 35f
+            ManeuverKind.UTURN -> 180f
+            else -> 0f
+        }
+        val cx = w - 90f
+        val cy = 90f
+        val radius = 52f
+
+        arrowPaint.style = Paint.Style.FILL
+        arrowPaint.color = 0xE61B1C1F.toInt()
+        c.drawCircle(cx, cy, radius, arrowPaint)
+
+        arrowPaint.style = Paint.Style.STROKE
+        arrowPaint.strokeWidth = 4f
+        arrowPaint.color = GREEN
+        c.drawCircle(cx, cy, radius - 1f, arrowPaint)
+
+        arrowPaint.style = Paint.Style.STROKE
+        arrowPaint.strokeWidth = 5f
+        arrowPaint.color = 0x66FFD400.toInt()
+        c.save()
+        c.rotate(angle, cx, cy)
+        c.drawLine(cx, cy, cx, cy - radius * 2.4f, arrowPaint)
+        c.restore()
+
+        arrowPaint.style = Paint.Style.FILL
+        arrowPaint.color = WHITE
+        val arrowSize = 30f
+        val path = Path().apply {
+            moveTo(cx, cy - arrowSize)
+            lineTo(cx + arrowSize * 0.65f, cy + arrowSize * 0.7f)
+            lineTo(cx, cy + arrowSize * 0.3f)
+            lineTo(cx - arrowSize * 0.65f, cy + arrowSize * 0.7f)
+            close()
+        }
+        c.save()
+        c.rotate(angle, cx, cy)
+        c.drawPath(path, arrowPaint)
+        arrowPaint.style = Paint.Style.STROKE
+        arrowPaint.strokeWidth = 3f
+        arrowPaint.color = Color.BLACK
+        c.drawPath(path, arrowPaint)
+        c.restore()
+    }
+
+    private fun latLonToTile(lat: Double, lon: Double, z: Int): Pair<Double, Double> {
+        val n = 2.0.pow(z)
+        val x = (lon + 180.0) / 360.0 * n
+        val lr = Math.toRadians(lat)
+        val y = (1.0 - ln(tan(lr) + 1.0 / kotlin.math.cos(lr)) / Math.PI) / 2.0 * n
+        return x to y
+    }
+
+    private fun zoomForSpeed(kmh: Float): Double = when {
+        kmh < 15f -> 17.5
+        kmh < 30f -> 17.0
+        kmh < 50f -> 16.5
+        kmh < 80f -> 15.5
+        else -> 14.5
+    }
+
+    private fun bearingBetween(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Float {
+        val dLon = Math.toRadians(lon2 - lon1)
+        val y = kotlin.math.sin(dLon) * kotlin.math.cos(Math.toRadians(lat2))
+        val x = kotlin.math.cos(Math.toRadians(lat1)) * kotlin.math.sin(Math.toRadians(lat2)) -
+                kotlin.math.sin(Math.toRadians(lat1)) * kotlin.math.cos(Math.toRadians(lat2)) * kotlin.math.cos(dLon)
+        return ((Math.toDegrees(kotlin.math.atan2(y, x)).toFloat() + 360f) % 360f)
+    }
+
+    private fun smoothBearing(old: Float, new: Float): Float {
+        var diff = new - old
+        while (diff > 180f) diff -= 360f
+        while (diff < -180f) diff += 360f
+        return ((old + diff * 0.25f) + 360f) % 360f
+    }
+
+    private fun haversine(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
+        val r = 6371000.0
+        val dLat = Math.toRadians(lat2 - lat1)
+        val dLon = Math.toRadians(lon2 - lon1)
+        val a = kotlin.math.sin(dLat / 2) * kotlin.math.sin(dLat / 2) +
+                kotlin.math.cos(Math.toRadians(lat1)) * kotlin.math.cos(Math.toRadians(lat2)) *
+                kotlin.math.sin(dLon / 2) * kotlin.math.sin(dLon / 2)
+        return 2 * r * kotlin.math.asin(kotlin.math.sqrt(a))
+    }
+
+    // ═══════════════════════════════════════════════════════
+    override fun onGetTemplate(): Template {
+        try {
+            val s = snap
+            val nav = s?.routePoints?.isNotEmpty() == true
+            Log.d(TAG, "onGetTemplate nav=$nav mapOnPhone=$mapOnPhone snap=${s != null} routePts=${s?.routePoints?.size} tab=$phoneTab")
+            return when {
+                nav && !mapOnPhone -> try { buildNav(s!!) } catch (e: Throwable) { Log.e(TAG, "buildNav CRASH", e); buildMapFallback() }
+                nav && mapOnPhone -> try { buildContinueInCar() } catch (e: Throwable) { Log.e(TAG, "buildContinueInCar CRASH", e); buildMapFallback() }
+                phoneTab == "search" -> try { buildSearchTab() } catch (e: Throwable) { Log.e(TAG, "buildSearchTab CRASH", e); buildMapFallback() }
+                phoneTab == "settings" -> try { buildSettingsTab() } catch (e: Throwable) { Log.e(TAG, "buildSettingsTab CRASH", e); buildMapFallback() }
+                else -> try { buildIdle() } catch (e: Throwable) { Log.e(TAG, "buildIdle CRASH", e); buildMapFallback() }
+            }
+        } catch (e: Throwable) {
+            Log.e(TAG, "onGetTemplate fatal", e)
+            return buildMapFallback()
+        }
+    }
+
+    private fun buildMapFallback(): Template = try {
+        val step = Step.Builder()
+            .setManeuver(Maneuver.Builder(Maneuver.TYPE_DEPART).build())
+            .setRoad("Navigator").build()
+        val info = RoutingInfo.Builder()
+            .setCurrentStep(step, Distance.create(1.0, Distance.UNIT_METERS)).build()
+        val strip = ActionStrip.Builder()
+            .addAction(Action.Builder().setTitle("Стоп").setOnClickListener {
+                try { NavBus.requestStop(); NavBus.publish(null) } catch (_: Throwable) {}
+                invalidateOnMain()
+            }.build()).build()
+        NavigationTemplate.Builder().setNavigationInfo(info).setActionStrip(strip).build()
+    } catch (_: Throwable) {
+        MessageTemplate.Builder("Navigator").setTitle("Navigator").build()
+    }
+
+    private fun buildIdle(): Template = try {
+        val qp = QuickPlaces(carContext)
+        val h = qp.getHome(); val wk = qp.getWork(); val rc = qp.getRecents().take(6)
+        val lb = ItemList.Builder()
+        if (h != null) lb.addItem(Row.Builder().setTitle("🏠 Дом").addText(h.name.take(60)).setBrowsable(true).setOnClickListener { onPlaceTap(h) }.build())
+        if (wk != null) lb.addItem(Row.Builder().setTitle("💼 Работа").addText(wk.name.take(60)).setBrowsable(true).setOnClickListener { onPlaceTap(wk) }.build())
+        if (h == null && wk == null && rc.isEmpty()) lb.addItem(Row.Builder().setTitle("📍 Сохраните Дом или Работу").addText("Navigator на телефоне").setBrowsable(true).build())
+        rc.forEach { p -> lb.addItem(Row.Builder().setTitle(p.name.take(60)).setBrowsable(true).setOnClickListener { onPlaceTap(p) }.build()) }
+        PlaceListMapTemplate.Builder().setTitle("Navigator").setCurrentLocationEnabled(true).setHeaderAction(Action.APP_ICON).setItemList(lb.build()).build()
+    } catch (e: Throwable) { Log.e(TAG, "idle", e); buildMapFallback() }
+
+    private fun buildSearchTab(): Template = try {
+        val qp = QuickPlaces(carContext)
+        val h = qp.getHome(); val wk = qp.getWork(); val rc = qp.getRecents().take(8)
+        val lb = ItemList.Builder()
+        lb.addItem(Row.Builder().setTitle("⌨️ Введите адрес на телефоне")
+            .addText("Откройте поиск на телефоне")
+            .setOnClickListener { bringPhoneToFront("search") }.build())
+        if (h != null) lb.addItem(Row.Builder().setTitle("🏠 Дом")
+            .addText(h.name.take(60)).setOnClickListener { onPlaceTap(h) }.build())
+        if (wk != null) lb.addItem(Row.Builder().setTitle("💼 Работа")
+            .addText(wk.name.take(60)).setOnClickListener { onPlaceTap(wk) }.build())
+        rc.forEach { p ->
+            lb.addItem(Row.Builder().setTitle("🕘 ${p.name.take(60)}")
+                .setOnClickListener { onPlaceTap(p) }.build())
+        }
+        ListTemplate.Builder().setTitle("🔍 Поиск")
+            .setSingleList(lb.build()).setHeaderAction(Action.APP_ICON).build()
+    } catch (e: Throwable) { Log.e(TAG, "searchTab", e); buildMapFallback() }
+
+    private fun buildSettingsTab(): Template = try {
+        val qp = QuickPlaces(carContext)
+        val h = qp.getHome(); val wk = qp.getWork()
+        val lb = ItemList.Builder()
+        lb.addItem(Row.Builder().setTitle("🏠 Дом")
+            .addText(h?.name ?: "Не задан").build())
+        lb.addItem(Row.Builder().setTitle("💼 Работа")
+            .addText(wk?.name ?: "Не задан").build())
+        lb.addItem(Row.Builder().setTitle("🕘 Недавних")
+            .addText(qp.getRecents().size.toString()).build())
+        lb.addItem(Row.Builder().setTitle("⚙️ Открыть настройки на телефоне")
+            .setOnClickListener { bringPhoneToFront("settings") }.build())
+        ListTemplate.Builder().setTitle("⚙️ Настройки")
+            .setSingleList(lb.build()).setHeaderAction(Action.APP_ICON).build()
+    } catch (e: Throwable) { Log.e(TAG, "settingsTab", e); buildMapFallback() }
+
+    private fun bringPhoneToFront(target: String) {
+        try {
+            NavBus.setPhoneTab(target)
+            val launch = carContext.packageManager.getLaunchIntentForPackage(carContext.packageName) ?: return
+            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_BROUGHT_TO_FRONT)
+            carContext.startActivity(launch)
+        } catch (e: Throwable) { Log.e(TAG, "bringPhoneToFront", e) }
+    }
+
+    private fun onPlaceTap(p: Place) {
+        try {
+            NavBus.requestRoute(p.lat, p.lon, p.name)
+            NavBus.setMapOnPhone(false)
+            followUser = true
+            invalidateOnMain()
+        } catch (e: Throwable) { Log.e(TAG, "onPlaceTap", e) }
+    }
+
+    private fun buildContinueInCar(): Template = try {
+        val s = snap
+        val dist = s?.remainingMeters ?: 0.0
+        val eta = s?.remainingSeconds ?: 0.0
+        val distStr = if (dist < 1000) "${dist.toInt()} м" else "%.1f км".format(dist / 1000.0)
+        val etaStr = run {
+            val t = eta.toInt(); val hh = t / 3600; val mm = (t % 3600) / 60
+            if (hh > 0) "$hh ч $mm мин" else "$mm мин"
+        }
+        val arrival = try {
+            if ((s?.arrivalEpochMs ?: 0L) > 0) java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
+                .format(java.util.Date(s!!.arrivalEpochMs)) else "--:--"
+        } catch (_: Throwable) { "--:--" }
+
+        val lb = ItemList.Builder()
+            .addItem(Row.Builder()
+                .setTitle("🚗 Продолжить в машине")
+                .addText("Вернуть карту на экран авто").setBrowsable(true)
+                .setOnClickListener {
+                    try { NavBus.setMapOnPhone(false) } catch (_: Throwable) {}
+                    invalidateOnMain()
+                }.build())
+            .addItem(Row.Builder()
+                .setTitle("🧭 Маршрут")
+                .addText("$distStr · $etaStr · прибытие $arrival").setBrowsable(true).build())
+            .addItem(Row.Builder()
+                .setTitle("🛑 Остановить навигацию").setBrowsable(true)
+                .setOnClickListener {
+                    try { NavBus.requestStop() } catch (_: Throwable) {}
+                    invalidateOnMain()
+                }.build())
+
+        val strip = ActionStrip.Builder()
+            .addAction(Action.Builder().setTitle("Вернуть карту")
+                .setOnClickListener {
+                    try { NavBus.setMapOnPhone(false) } catch (_: Throwable) {}
+                    invalidateOnMain()
+                }.build())
+            .addAction(Action.Builder().setTitle("Стоп")
+                .setOnClickListener {
+                    try { NavBus.requestStop() } catch (_: Throwable) {}
+                    invalidateOnMain()
+                }.build())
+            .build()
+
+        PlaceListMapTemplate.Builder()
+            .setTitle("Карта на телефоне")
+            .setHeaderAction(Action.APP_ICON)
+            .setItemList(lb.build())
+            .setActionStrip(strip)
+            .build()
+    } catch (e: Throwable) { Log.e(TAG, "continueInCar", e); buildMapFallback() }
+
+    private fun buildNav(s: NavSnapshot): Template {
+        return try {
+            val kind = NavManeuver.kindOf(s.instruction)
+            val maneuver = Maneuver.Builder(carTypeOf(kind)).build()
+            val road = if (s.street.isNotBlank()) s.street else s.instruction.ifBlank { "Продолжайте движение" }
+            val step = Step.Builder().setManeuver(maneuver).setRoad(road).build()
+            val rawD = if (smoothedDistance > 0.5) smoothedDistance else s.distanceToManeuver
+            val d = rawD.coerceIn(1.0, 999_999.0)
+            val dist = if (d >= 1000.0) Distance.create(d / 1000.0, Distance.UNIT_KILOMETERS) else Distance.create(d, Distance.UNIT_METERS)
+            val ri = RoutingInfo.Builder().setCurrentStep(step, dist).build()
+            val navB = NavigationTemplate.Builder().setNavigationInfo(ri)
+            try {
+                navB.setActionStrip(ActionStrip.Builder()
+                    .addAction(Action.Builder().setTitle("Стоп").setOnClickListener { NavBus.requestStop() }.build())
+                    .build())
+            } catch (_: Throwable) {}
+            navB.build()
+        } catch (e: Throwable) {
+            Log.e(TAG, "buildNav CRASH: ${e.message}", e)
+            buildMapFallback()
+        }
+    }
+
+    private fun carTypeOf(k: ManeuverKind): Int = when (k) {
+        ManeuverKind.DEPART -> Maneuver.TYPE_DEPART
+        ManeuverKind.STRAIGHT -> Maneuver.TYPE_STRAIGHT
+        ManeuverKind.LEFT -> Maneuver.TYPE_TURN_NORMAL_LEFT
+        ManeuverKind.RIGHT -> Maneuver.TYPE_TURN_NORMAL_RIGHT
+        ManeuverKind.SLIGHT_LEFT -> Maneuver.TYPE_TURN_SLIGHT_LEFT
+        ManeuverKind.SLIGHT_RIGHT -> Maneuver.TYPE_TURN_SLIGHT_RIGHT
+        ManeuverKind.SHARP_LEFT -> Maneuver.TYPE_TURN_SHARP_LEFT
+        ManeuverKind.SHARP_RIGHT -> Maneuver.TYPE_TURN_SHARP_RIGHT
+        ManeuverKind.UTURN -> Maneuver.TYPE_U_TURN_LEFT
+        ManeuverKind.ROUNDABOUT -> Maneuver.TYPE_ROUNDABOUT_ENTER_AND_EXIT_CW
+        ManeuverKind.MERGE_LEFT -> Maneuver.TYPE_MERGE_LEFT
+        ManeuverKind.MERGE_RIGHT -> Maneuver.TYPE_MERGE_RIGHT
+        ManeuverKind.FORK_LEFT -> Maneuver.TYPE_FORK_LEFT
+        ManeuverKind.FORK_RIGHT -> Maneuver.TYPE_FORK_RIGHT
+        ManeuverKind.EXIT_LEFT -> Maneuver.TYPE_OFF_RAMP_NORMAL_LEFT
+        ManeuverKind.EXIT_RIGHT -> Maneuver.TYPE_OFF_RAMP_NORMAL_RIGHT
+        ManeuverKind.ARRIVE -> Maneuver.TYPE_DESTINATION
+    }
+
+    private fun shapeOf(lane: LaneInfo): Int {
+        val ind = lane.indications.firstOrNull()?.lowercase() ?: "straight"
+        return when {
+            "sharp left" in ind -> LaneDirection.SHAPE_SHARP_LEFT
+            "sharp right" in ind -> LaneDirection.SHAPE_SHARP_RIGHT
+            "slight left" in ind -> LaneDirection.SHAPE_SLIGHT_LEFT
+            "slight right" in ind -> LaneDirection.SHAPE_SLIGHT_RIGHT
+            "left" in ind -> LaneDirection.SHAPE_NORMAL_LEFT
+            "right" in ind -> LaneDirection.SHAPE_NORMAL_RIGHT
+            "uturn" in ind -> LaneDirection.SHAPE_U_TURN_LEFT
+            else -> LaneDirection.SHAPE_STRAIGHT
+        }
+    }
+
+    companion object { private const val TAG = "NavScreen" }
+}
+

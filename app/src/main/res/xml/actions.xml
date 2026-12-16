@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<actions>
+    <action intentName="actions.intent.GET_DIRECTIONS">
+        <fulfillment urlTemplate="nav://route?q={destination}"/>
+    </action>
+</actions>

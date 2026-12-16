@@ -1,0 +1,17 @@
+[
+  {
+    "Name": "swiss",
+    "Url": "https://overpass.osm.ch/api/interpreter",
+    "Ms": 327
+  },
+  {
+    "Name": "france",
+    "Url": "https://overpass.openstreetmap.fr/api/interpreter",
+    "Ms": 1122
+  },
+  {
+    "Name": "main",
+    "Url": "https://overpass-api.de/api/interpreter",
+    "Ms": 24680
+  }
+]

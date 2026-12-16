@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="androidx.car.app.ACCESS_SURFACE"/>
+    <uses-permission android:name="androidx.car.app.NAVIGATION_TEMPLATES"/>
+    <uses-permission android:name="androidx.car.app.MAP_TEMPLATES"/>
+
+    <uses-feature android:name="android.hardware.type.automotive" android:required="false"/>
+    <uses-feature android:name="android.software.car.templates_host" android:required="false"/>
+
+    <queries>
+        <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="nav"/></intent>
+    </queries>
+
+    <application
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:allowBackup="true"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.Navigator"
+        android:usesCleartextTraffic="true">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard|navigation|touchscreen|density|uiMode|fontScale|locale|layoutDirection">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="nav"/>
+            </intent-filter>
+        </activity>
+
+        <service android:name=".nav.NavService"
+            android:exported="false"
+            android:foregroundServiceType="location"/>
+
+        <!-- ANDROID AUTO: карта рендерится хостом (Google Maps) -->
+        <service android:name=".auto.NavigationCarAppService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="androidx.car.app.CarAppService"/>
+                <category android:name="androidx.car.app.category.NAVIGATION"/>
+            </intent-filter>
+        </service>
+
+        <meta-data android:name="androidx.car.app.minCarApiLevel" android:value="7"/>
+        <meta-data android:name="com.google.android.gms.car.application"
+            android:resource="@xml/automotive_app_desc"/>
+        <meta-data android:name="androidx.car.app.category"
+            android:value="NAVIGATION"/>
+
+        <receiver android:name=".receiver.ExternalRouteReceiver"
+            android:exported="true" android:enabled="true">
+            <intent-filter>
+                <action android:name="org.example.navigator.ROUTE_HOME"/>
+                <action android:name="org.example.navigator.ROUTE_WORK"/>
+                <action android:name="org.example.navigator.ROUTE_TO"/>
+                <action android:name="org.example.navigator.STOP_NAV"/>
+                <action android:name="org.example.navigator.SEARCH"/>
+            </intent-filter>
+        </receiver>
+
+        <receiver android:name=".widget.NavWidgetProvider" android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/widget_nav_info"/>
+        </receiver>
+
+        <service android:name=".qs.NavTileService" android:exported="true"
+            android:icon="@drawable/ic_nav_notify" android:label="@string/app_name"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE"/>
+            </intent-filter>
+        </service>
+
+        <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
+        <meta-data android:name="com.google.android.actions" android:resource="@xml/actions"/>
+    </application>
+</manifest>

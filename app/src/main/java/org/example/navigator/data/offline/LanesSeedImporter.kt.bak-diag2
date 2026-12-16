@@ -1,0 +1,93 @@
+package org.example.navigator.data.offline
+
+import android.content.Context
+import android.util.Log
+
+/**
+ * При первом запуске читает `assets/lanes_seed.csv` и заливает way-ы с
+ * turn:lanes в OfflineStore. Дальше OverpassEnricher через offlineLanesFor
+ * находит их локально — не нужен ни интернет, ни ожидание пересборки Overpass.
+ */
+object LanesSeedImporter {
+    private const val ASSET = "lanes_seed.csv"
+    private const val PREF = "lanes_seed"
+    private const val KEY_VERSION = "version"
+    private const val CURRENT_VERSION = 1
+
+    fun importIfNeeded(ctx: Context) {
+        val prefs = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE)
+        if (prefs.getInt(KEY_VERSION, 0) >= CURRENT_VERSION) {
+            Log.d("LanesSeed", "already imported v$CURRENT_VERSION")
+            return
+        }
+        try {
+            OfflineStore.init(ctx)
+            val store = OfflineStore.get(ctx)
+            val db = store.writableDatabase
+
+            var count = 0
+            var skipped = 0
+            db.beginTransaction()
+            try {
+                ctx.assets.open(ASSET).bufferedReader(Charsets.UTF_8).useLines { lines ->
+                    lines.drop(1).forEach { rawLine ->
+                        val line = rawLine.trim()
+                        if (line.isEmpty()) return@forEach
+                        val parts = parseCsvLine(line)
+                        // WayId, Street, Highway, Lanes, TurnLanes, Source, Lat, Lon, OSM
+                        if (parts.size < 8) { skipped++; return@forEach }
+
+                        val wayId = parts[0].toLongOrNull() ?: run { skipped++; return@forEach }
+                        val name = parts[1]
+                        val highway = parts[2]
+                        val lanes = parts[3].toIntOrNull() ?: 0
+                        val turnLanes = parts[4]
+                        val lat = parts[6].toDoubleOrNull() ?: run { skipped++; return@forEach }
+                        val lon = parts[7].toDoubleOrNull() ?: run { skipped++; return@forEach }
+                        if (turnLanes.isBlank()) { skipped++; return@forEach }
+
+                        store.insertWay(db, wayId, name, highway, lanes,
+                            turnLanes, "", "", false, lat, lon)
+                        count++
+                    }
+                }
+                db.setTransactionSuccessful()
+            } finally {
+                try { db.endTransaction() } catch (_: Throwable) {}
+            }
+
+            prefs.edit().putInt(KEY_VERSION, CURRENT_VERSION).apply()
+            Log.d("LanesSeed", "Imported $count ways (skipped $skipped) from $ASSET")
+
+            val counts = try { store.counts() } catch (_: Throwable) { null }
+            Log.d("LanesSeed", "DB total: ${counts?.first} ways, ${counts?.second} pois, ${counts?.third} addrs")
+        } catch (e: Throwable) {
+            Log.e("LanesSeed", "import failed", e)
+        }
+    }
+
+    /** Мини-парсер CSV (RFC 4180): учитывает кавычки и запятые внутри кавычек */
+    private fun parseCsvLine(line: String): List<String> {
+        val out = mutableListOf<String>()
+        val sb = StringBuilder()
+        var inQuotes = false
+        var i = 0
+        while (i < line.length) {
+            val c = line[i]
+            when {
+                c == '"' -> {
+                    if (inQuotes && i + 1 < line.length && line[i + 1] == '"') {
+                        sb.append('"'); i++
+                    } else {
+                        inQuotes = !inQuotes
+                    }
+                }
+                c == ',' && !inQuotes -> { out.add(sb.toString()); sb.clear() }
+                else -> sb.append(c)
+            }
+            i++
+        }
+        out.add(sb.toString())
+        return out
+    }
+}

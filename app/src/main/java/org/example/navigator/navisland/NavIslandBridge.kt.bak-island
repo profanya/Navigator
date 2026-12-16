@@ -1,0 +1,88 @@
+package org.example.navigator.navisland
+
+import android.content.Context
+import android.content.Intent
+
+object NavIslandBridge {
+    private const val ACTION = "com.example.navisland.UPDATE_NAV"
+
+    enum class Maneuver {
+        STRAIGHT, LEFT, RIGHT, SLIGHT_LEFT, SLIGHT_RIGHT,
+        UTURN, ROUNDABOUT, EXIT, ARRIVE, MERGE
+    }
+
+    fun update(context: Context, maneuver: Maneuver, distanceToManeuver: String,
+               streetName: String, remainingDistance: String, eta: String,
+               remainingTime: String, progress: Float) {
+        try {
+            context.sendBroadcast(Intent(ACTION).apply {
+                putExtra("is_active", true)
+                putExtra("maneuver", maneuver.name)
+                putExtra("distance", distanceToManeuver)
+                putExtra("street", streetName)
+                putExtra("remaining_dist", remainingDistance)
+                putExtra("eta", eta)
+                putExtra("remaining_time", remainingTime)
+                putExtra("progress", progress.coerceIn(0f, 1f))
+            })
+        } catch (_: Exception) {}
+    }
+
+    fun stop(context: Context) {
+        try { context.sendBroadcast(Intent(ACTION).putExtra("is_active", false)) } catch (_: Exception) {}
+    }
+
+    // ─── Алиасы прямо в NavIslandBridge (на случай если MainActivity зовёт отсюда) ───
+    fun maneuverFrom(instr: String): Maneuver = NavFormat.maneuverFrom(instr)
+    fun fmtDistance(meters: Double): String = NavFormat.fmtDistance(meters)
+    fun fmtEta(ms: Long): String = NavFormat.fmtEta(ms)
+    fun fmtDuration(sec: Double): String = NavFormat.fmtDuration(sec)
+    fun progress(traveled: Double, total: Double): Float = NavFormat.progress(traveled, total)
+}
+
+object NavFormat {
+    fun distance(meters: Int): String = when {
+        meters < 1000 -> "$meters м"
+        else -> String.format("%.1f км", meters / 1000.0).replace('.', ',')
+    }
+
+    fun distanceF(meters: Double): String = when {
+        meters < 1000 -> "${meters.toInt()} м"
+        else -> String.format("%.1f км", meters / 1000.0).replace('.', ',')
+    }
+
+    fun fmtDistance(meters: Double): String = distanceF(meters)
+
+    fun duration(seconds: Int): String {
+        val h = seconds / 3600; val m = (seconds % 3600) / 60
+        return when { h > 0 && m > 0 -> "$h ч $m мин"; h > 0 -> "$h ч"; else -> "$m мин" }
+    }
+    fun durationF(seconds: Double): String = duration(seconds.toInt())
+    fun fmtDuration(seconds: Double): String = durationF(seconds)
+
+    fun eta(epochMillis: Long): String {
+        if (epochMillis <= 0) return "--:--"
+        val c = java.util.Calendar.getInstance().apply { timeInMillis = epochMillis }
+        return String.format("%02d:%02d",
+            c.get(java.util.Calendar.HOUR_OF_DAY), c.get(java.util.Calendar.MINUTE))
+    }
+    fun fmtEta(epochMillis: Long): String = eta(epochMillis)
+
+    fun progress(traveled: Double, total: Double): Float =
+        if (total <= 0.0) 0f else (traveled / total).coerceIn(0.0, 1.0).toFloat()
+
+    fun maneuverFrom(instr: String): NavIslandBridge.Maneuver {
+        val s = instr.lowercase()
+        return when {
+            "круговое" in s -> NavIslandBridge.Maneuver.ROUNDABOUT
+            "разворот" in s -> NavIslandBridge.Maneuver.UTURN
+            "резко налево" in s || "плавно налево" in s -> NavIslandBridge.Maneuver.SLIGHT_LEFT
+            "резко направо" in s || "плавно направо" in s -> NavIslandBridge.Maneuver.SLIGHT_RIGHT
+            "налево" in s -> NavIslandBridge.Maneuver.LEFT
+            "направо" in s -> NavIslandBridge.Maneuver.RIGHT
+            "прибыли" in s || "прибытие" in s -> NavIslandBridge.Maneuver.ARRIVE
+            "вливайтесь" in s || "держитесь" in s -> NavIslandBridge.Maneuver.MERGE
+            else -> NavIslandBridge.Maneuver.STRAIGHT
+        }
+    }
+}

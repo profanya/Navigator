@@ -1,0 +1,123 @@
+package org.example.navigator.data.offline
+
+import android.content.Context
+import android.util.Log
+
+object LanesSeedImporter {
+    private const val ASSET = "lanes_seed.csv"
+    private const val PREF = "lanes_seed"
+    private const val KEY_VERSION = "version"
+    private const val CURRENT_VERSION = 2   // увеличили — сбросит старый v1
+
+    fun importIfNeeded(ctx: Context) {
+        try {
+            val prefs = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE)
+            val oldVersion = prefs.getInt(KEY_VERSION, 0)
+            if (oldVersion >= CURRENT_VERSION) {
+                Log.d("LanesSeed", "already imported v$oldVersion (current=$CURRENT_VERSION)")
+                return
+            }
+            Log.d("LanesSeed", "old=$oldVersion current=$CURRENT_VERSION → import")
+
+            OfflineStore.init(ctx)
+            val store = OfflineStore.get(ctx)
+            val db = store.writableDatabase
+
+            // Проверим схему
+            try {
+                db.rawQuery("SELECT COUNT(*) FROM ways", null).use { it.moveToFirst() }
+                Log.d("LanesSeed", "table 'ways' exists")
+            } catch (e: Throwable) {
+                Log.e("LanesSeed", "table 'ways' MISSING", e)
+                return
+            }
+
+            var count = 0
+            var skipped = 0
+            var firstRows = 0
+            var success = false
+
+            db.beginTransaction()
+            try {
+                ctx.assets.open(ASSET).bufferedReader(Charsets.UTF_8).useLines { lines ->
+                    lines.drop(1).forEach { rawLine ->
+                        val line = rawLine.trim()
+                        if (line.isEmpty()) return@forEach
+                        val parts = parseCsvLine(line)
+                        if (parts.size < 8) {
+                            if (firstRows < 3) Log.w("LanesSeed", "skip: parts=${parts.size} line=$line")
+                            skipped++; return@forEach
+                        }
+                        val wayId = parts[0].toLongOrNull()
+                        val name = parts[1]
+                        val highway = parts[2]
+                        val lanes = parts[3].toIntOrNull() ?: 0
+                        val turnLanes = parts[4]
+                        val lat = parts[6].toDoubleOrNull()
+                        val lon = parts[7].toDoubleOrNull()
+
+                        if (firstRows < 3) {
+                            Log.d("LanesSeed", "row: id=$wayId name=$name lanes=$lanes tl=$turnLanes lat=$lat lon=$lon")
+                            firstRows++
+                        }
+
+                        if (wayId == null || lat == null || lon == null) {
+                            Log.w("LanesSeed", "skip parse: wayId=$wayId lat=$lat lon=$lon")
+                            skipped++; return@forEach
+                        }
+                        if (turnLanes.isBlank()) { skipped++; return@forEach }
+
+                        try {
+                            store.insertWay(db, wayId, name, highway, lanes, turnLanes, "", "", false, lat, lon)
+                            count++
+                        } catch (e: Throwable) {
+                            Log.e("LanesSeed", "insert fail id=$wayId: ${e.message}", e)
+                            skipped++
+                        }
+                    }
+                }
+                db.setTransactionSuccessful()
+                success = true
+                Log.d("LanesSeed", "transaction OK: $count inserted, $skipped skipped")
+            } catch (e: Throwable) {
+                Log.e("LanesSeed", "parse exception", e)
+            } finally {
+                try { db.endTransaction() } catch (_: Throwable) {}
+            }
+
+            if (success) {
+                prefs.edit().putInt(KEY_VERSION, CURRENT_VERSION).apply()
+                Log.d("LanesSeed", "version → v$CURRENT_VERSION")
+                val counts = try { store.counts() } catch (_: Throwable) { null }
+                Log.d("LanesSeed", "DB total: ${counts?.first} ways")
+            } else {
+                Log.e("LanesSeed", "import FAILED — version NOT updated")
+            }
+        } catch (e: Throwable) {
+            Log.e("LanesSeed", "import fatal", e)
+        }
+    }
+
+    private fun parseCsvLine(line: String): List<String> {
+        val out = mutableListOf<String>()
+        val sb = StringBuilder()
+        var inQuotes = false
+        var i = 0
+        var s = line
+        if (s.startsWith("\uFEFF")) s = s.substring(1)  // срезаем BOM
+        while (i < s.length) {
+            val c = s[i]
+            when {
+                c == '"' -> {
+                    if (inQuotes && i + 1 < s.length && s[i + 1] == '"') { sb.append('"'); i++ }
+                    else { inQuotes = !inQuotes }
+                }
+                c == ',' && !inQuotes -> { out.add(sb.toString()); sb.clear() }
+                else -> sb.append(c)
+            }
+            i++
+        }
+        out.add(sb.toString())
+        return out
+    }
+}

@@ -1,0 +1,387 @@
+package org.example.navigator.ui
+
+import android.widget.Toast
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.example.navigator.data.LanesOverride
+import org.example.navigator.data.NavBus
+import org.example.navigator.data.QuickPlaces
+import org.example.navigator.data.RoutingEngine
+import org.example.navigator.data.TripHistory
+import org.example.navigator.ui.analytics.AnalyticsScreen
+import org.example.navigator.ui.components.BottomBarItem
+import org.example.navigator.ui.components.FloatingBottomBar
+import org.example.navigator.ui.map.MapScreen
+import org.example.navigator.ui.nav.LanesEditorDialog
+import org.example.navigator.ui.nav.NavState
+import org.example.navigator.ui.nav.QuickRoutesBar
+import org.example.navigator.ui.nav.RoutePickerScreen
+import org.example.navigator.ui.search.PlaceInfo
+import org.example.navigator.ui.search.PlaceInfoSheet
+import org.example.navigator.ui.search.SearchScreen
+import org.example.navigator.ui.settings.SettingsScreen
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+@Composable
+fun NavApp(
+    state: NavState,
+    routing: RoutingEngine,
+    quickPlaces: QuickPlaces,
+    tripHistory: TripHistory,
+    userLocation: Pair<Double, Double>?,
+    onRouteRequested: (Double, Double, String) -> Unit,
+    onStop: () -> Unit
+) {
+    val ctx = LocalContext.current
+    val tab by NavBus.phoneTab.collectAsStateWithLifecycle()
+    val items = listOf(
+        BottomBarItem("map", "Карта", Icons.Default.Map),
+        BottomBarItem("search", "Поиск", Icons.Default.Search),
+        BottomBarItem("settings", "Настройки", Icons.Default.Settings),
+        BottomBarItem("history", "Аналитика", Icons.Default.Speed)
+    )
+
+    val carConnected by NavBus.carConnected.collectAsStateWithLifecycle()
+    val mapOnPhone by NavBus.mapOnPhone.collectAsStateWithLifecycle()
+
+    var mapPoi by remember { mutableStateOf<PlaceInfo?>(null) }
+    var searchSaveTarget by remember { mutableStateOf<String?>(null) }
+    var focusPoint by remember { mutableStateOf<org.example.navigator.data.LatLon?>(null) }
+    val routePreview by NavBus.routePreview.collectAsStateWithLifecycle()
+    val routePreviewDest by NavBus.routePreviewDest.collectAsStateWithLifecycle()
+    val waypointAddMode by NavBus.waypointAddMode.collectAsStateWithLifecycle()
+
+    var devMode by remember { mutableStateOf(LanesOverride.isDevMode()) }
+    var showLanesEditor by remember { mutableStateOf(false) }
+    var devLanesEditPoint by remember { mutableStateOf<Triple<Double, Double, String>?>(null) }
+    LaunchedEffect(tab) { devMode = LanesOverride.isDevMode() }
+
+    val route = state.route
+    val hasRoute = state.isNavigating && route != null && route.steps.size >= 2
+
+    if (waypointAddMode) {
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+            SearchScreen(
+                routing = routing, quickPlaces = quickPlaces,
+                userLocation = { userLocation },
+                saveAsTarget = null, onSaveAsComplete = {},
+                onRouteRequested = { lat, lon, name -> NavBus.finishWaypointAdd(lat, lon, name) }
+            )
+        }
+        return
+    }
+
+    if (routePreview != null && routePreviewDest != null) {
+        RoutePickerScreen(
+            destinationName = routePreviewDest!!.third,
+            routes = routePreview!!,
+            userLat = userLocation?.first ?: 0.0,
+            userLon = userLocation?.second ?: 0.0,
+            onSelect = { idx -> NavBus.confirmRouteIndex(idx) },
+            onDismiss = { NavBus.clearRoutePreview() }
+        )
+        return
+    }
+
+    if (hasRoute && !mapOnPhone) {
+        PhoneControlScreen(
+            remainingMeters = state.remainingDistance,
+            remainingSeconds = state.remainingTime,
+            arrivalEpochMs = state.arrivalEpochMs,
+            isNavigating = state.isNavigating,
+            onShowMapHere = { NavBus.setMapOnPhone(true) },
+            onStop = onStop
+        )
+        return
+    }
+
+    val step = state.currentStep
+    val isRealRoute = route != null && route.steps.size > 2
+    val lastIdx = route?.steps?.lastIndex ?: 0
+    val arrived = isRealRoute && state.currentStepIndex == lastIdx && state.isNavigating
+
+    Box(Modifier.fillMaxSize()) {
+        MapScreen(
+            state = state, userLocation = userLocation,
+            selectedPoi = mapPoi, focusPoint = focusPoint,
+            onFocusComplete = { focusPoint = null },
+            onPoiTap = { poi -> mapPoi = poi },
+            devMode = devMode,
+            onLongPress = { lat, lon, name ->
+                mapPoi = PlaceInfo(name, lat, lon)
+                // TODO: Add reverse geocoding here if needed
+            },
+            editStepPoints = if (devMode && route != null) {
+                route.steps.map { s -> Triple(s.point.lat, s.point.lon, s.streetName.ifBlank { s.instruction.take(30) }) }
+            } else emptyList(),
+            onEditStep = { lat, lon, name -> devLanesEditPoint = Triple(lat, lon, name) },
+            modifier = Modifier.fillMaxSize(),
+            paused = tab != "map"
+        )
+
+        if (tab == "map") {
+            if (carConnected) {
+                Box(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 14.dp)) {
+                    Surface(shape = RoundedCornerShape(22.dp), color = Color(0xFF2E7D32), shadowElevation = 6.dp) {
+                        Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text("Android Auto", fontSize = 12.sp, color = Color.White)
+                            Spacer(Modifier.width(8.dp))
+                            TextButton(onClick = { NavBus.setMapOnPhone(false) }) {
+                                Text("Передать в машину", color = Color.White, fontSize = 12.sp)
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (!state.isNavigating) {
+                QuickRoutesBar(
+                    quickPlaces = quickPlaces, routing = routing,
+                    home = quickPlaces.getHome(), work = quickPlaces.getWork(),
+                    recents = quickPlaces.getRecents().take(6),
+                    userLocation = userLocation,
+                    onRouteRequested = { lat, lon, name -> NavBus.requestRoutePreview(lat, lon, name) },
+                    currentSpeedKmh = state.currentSpeedKmh,
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 88.dp)
+                )
+            }
+
+            // ═══ НОВЫЙ ИНТЕРФЕЙС ЯНДЕКСА ═══
+            if (state.isNavigating && !arrived) {
+                // Зеленая плашка с манёвром
+                Row(
+                    modifier = Modifier.align(Alignment.TopStart).padding(top = 40.dp, start = 16.dp)
+                        .background(Color(0xFF2E7D32), RoundedCornerShape(20.dp))
+                        .padding(horizontal = 20.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Default.ArrowBack, null, tint = Color.White, modifier = Modifier.size(36.dp))
+                    Spacer(Modifier.width(12.dp))
+                    Text(
+                        text = if (state.distanceToNextManeuver < 10) "Сейчас" else "${state.distanceToNextManeuver.toInt()} м",
+                        color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold
+                    )
+                }
+
+                // Спидометр
+                Row(
+                    modifier = Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Box(Modifier.size(56.dp).background(Color(0xFF1B1C1F), CircleShape), contentAlignment = Alignment.Center) {
+                        Text(state.currentSpeedKmh.toInt().toString(), color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Box(Modifier.size(56.dp).background(Color.White, CircleShape).border(4.dp, Color.Red, CircleShape), contentAlignment = Alignment.Center) {
+                        Text("20", color = Color.Black, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+
+                // Нижняя панель ETA
+                Column(
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 100.dp)
+                        .fillMaxWidth().padding(horizontal = 16.dp)
+                        .background(Color(0xE61B1C1F), RoundedCornerShape(24.dp))
+                        .padding(16.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(fmtTime(state.remainingTime), color = Color(0xFF7BE03B), fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.weight(1f))
+                        Text(if (state.arrivalEpochMs > 0) SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(state.arrivalEpochMs)) else "--:--", color = Color.White, fontSize = 20.sp)
+                        Spacer(Modifier.weight(1f))
+                        Text("${(state.remainingDistance / 1000).toInt()} км", color = Color.White, fontSize = 20.sp)
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    LinearProgressIndicator(
+                        progress = { (1f - (state.remainingDistance / (route?.distanceMeters ?: 1.0)).toFloat()).coerceIn(0f, 1f) },
+                        modifier = Modifier.fillMaxWidth().height(6.dp),
+                        color = Color(0xFF7BE03B),
+                        trackColor = Color(0xFF333333)
+                    )
+                }
+
+                // Кнопки управления шагами
+                Box(Modifier.align(Alignment.BottomEnd).padding(bottom = 180.dp, end = 16.dp)) {
+                    StepModeControls(state)
+                }
+            }
+        }
+
+        if (tab == "search") {
+            Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+                SearchScreen(
+                    routing = routing, quickPlaces = quickPlaces,
+                    userLocation = { userLocation },
+                    saveAsTarget = searchSaveTarget,
+                    onSaveAsComplete = { searchSaveTarget = null },
+                    onRouteRequested = { lat, lon, name ->
+                        NavBus.requestRoutePreview(lat, lon, name)
+                        NavBus.setPhoneTab("map")
+                    }
+                )
+            }
+        }
+        if (tab == "settings") {
+            Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                SettingsScreen(
+                    quickPlaces = quickPlaces,
+                    userLocation = { userLocation },
+                    onOpenSearchToSave = { target ->
+                        searchSaveTarget = target
+                        NavBus.setPhoneTab("search")
+                    }
+                )
+            }
+        }
+        if (tab == "history") {
+            AnalyticsScreen(tripHistory = tripHistory)
+        }
+
+        FloatingBottomBar(
+            modifier = Modifier.align(Alignment.BottomStart),
+            items = items,
+            currentRoute = tab,
+            onSelect = { NavBus.setPhoneTab(it) }
+        )
+    }
+
+    if (showLanesEditor && step != null) {
+        LanesEditorDialog(
+            lat = step.point.lat, lon = step.point.lon,
+            streetName = step.streetName.ifBlank { step.instruction.take(50) },
+            initialLanes = step.lanes,
+            onDismiss = { showLanesEditor = false },
+            onSave = { newLanes ->
+                LanesOverride.set(step.point.lat, step.point.lon, newLanes)
+                showLanesEditor = false
+            },
+            onDelete = {
+                LanesOverride.remove(step.point.lat, step.point.lon)
+                showLanesEditor = false
+            }
+        )
+    }
+
+    val editPoint = devLanesEditPoint
+    if (editPoint != null) {
+        val existingLanes = LanesOverride.get(editPoint.first, editPoint.second) ?: emptyList()
+        LanesEditorDialog(
+            lat = editPoint.first, lon = editPoint.second,
+            streetName = editPoint.third, initialLanes = existingLanes,
+            onDismiss = { devLanesEditPoint = null },
+            onSave = { newLanes ->
+                LanesOverride.set(editPoint.first, editPoint.second, newLanes)
+                devLanesEditPoint = null
+            },
+            onDelete = {
+                LanesOverride.remove(editPoint.first, editPoint.second)
+                devLanesEditPoint = null
+            }
+        )
+    }
+
+    val poi = mapPoi
+    if (poi != null) {
+        PlaceInfoSheet(
+            info = poi,
+            onDismiss = { mapPoi = null },
+            onRoute = {
+                NavBus.requestRoutePreview(poi.lat, poi.lon, poi.displayName)
+                mapPoi = null
+            },
+            onSaveHome = {
+                quickPlaces.setHome(org.example.navigator.data.Place(poi.displayName.take(60), poi.lat, poi.lon))
+                Toast.makeText(ctx, "Дом сохранен", Toast.LENGTH_SHORT).show()
+                mapPoi = null
+            },
+            onSaveWork = {
+                quickPlaces.setWork(org.example.navigator.data.Place(poi.displayName.take(60), poi.lat, poi.lon))
+                Toast.makeText(ctx, "Работа сохранена", Toast.LENGTH_SHORT).show()
+                mapPoi = null
+            }
+        )
+    }
+}
+
+@Composable
+fun StepModeControls(state: NavState) {
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (state.stepMode) {
+            StepBtn("◀") {
+                if (state.manualStepIndex > 0) {
+                    state.manualStepIndex--
+                    state.currentStepIndex = state.manualStepIndex
+                }
+            }
+        }
+        StepBtn(if (state.stepMode) "⏸" else "▶", active = state.stepMode) {
+            state.stepMode = !state.stepMode
+            if (state.stepMode) state.manualStepIndex = state.currentStepIndex
+        }
+        if (state.stepMode) {
+            StepBtn("▶") {
+                val last = state.route?.steps?.lastIndex ?: 0
+                if (state.manualStepIndex < last) {
+                    state.manualStepIndex++
+                    state.currentStepIndex = state.manualStepIndex
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun StepBtn(label: String, active: Boolean = false, onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val bg = when {
+        pressed -> MaterialTheme.colorScheme.primary
+        active -> MaterialTheme.colorScheme.error
+        else -> MaterialTheme.colorScheme.surfaceVariant
+    }
+    val fg = when {
+        pressed -> MaterialTheme.colorScheme.onPrimary
+        active -> Color.White
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Surface(
+        shape = CircleShape,
+        color = bg,
+        shadowElevation = 4.dp,
+        modifier = Modifier.size(44.dp).clickable(interactionSource = interaction, indication = null, onClick = onClick)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(label, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = fg)
+        }
+    }
+}
+
+fun fmtTime(s: Double): String {
+    val t = s.toInt()
+    val h = t / 3600
+    val m = (t % 3600) / 60
+    return when {
+        h > 0 -> "${h}ч ${m}м"
+        m > 0 -> "${m}м"
+        else -> "<1м"
+    }
+}

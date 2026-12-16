@@ -1,0 +1,146 @@
+package org.example.navigator.data.offline
+
+import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import android.util.Log
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import okhttp3.FormBody
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import org.json.JSONObject
+import java.net.URLEncoder
+import java.util.concurrent.TimeUnit
+
+object KraiDownloader {
+
+    private const val SOUTH = 44.0
+    private const val WEST  = 40.8
+    private const val NORTH = 46.4
+    private const val EAST  = 45.5
+    private const val GRID  = 6
+
+    private val client = OkHttpClient.Builder()
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(180, TimeUnit.SECONDS)
+        .callTimeout(240, TimeUnit.SECONDS)
+        .build()
+
+    private val servers = listOf(
+        "https://overpass-api.de/api/interpreter",
+        "https://overpass.kumi.systems/api/interpreter",
+        "https://overpass.private.coffee/api/interpreter"
+    )
+
+    suspend fun downloadAll(ctx: Context): Boolean = withContext(Dispatchers.IO) {
+        val store = OfflineStore.get(ctx)
+        val db = store.writableDatabase
+        val total = GRID * GRID
+        OfflineState.start(total)
+
+        var cellIdx = 0
+        for (i in 0 until GRID) {
+            for (j in 0 until GRID) {
+                if (OfflineState.cancelled) { OfflineState.cancel(); return@withContext false }
+
+                val s = SOUTH + (NORTH - SOUTH) * i / GRID
+                val n = SOUTH + (NORTH - SOUTH) * (i + 1) / GRID
+                val w = WEST + (EAST - WEST) * j / GRID
+                val e = WEST + (EAST - WEST) * (j + 1) / GRID
+
+                cellIdx++
+                OfflineState.setPhase("Ячейка $cellIdx/$total")
+
+                try {
+                    val json = queryCell(s, w, n, e)
+                    if (json != null) {
+                        parseCell(store, db, json)
+                    }
+                } catch (ex: Throwable) {
+                    Log.e("KraiDL", "cell $cellIdx: ${ex.message}", ex)
+                }
+
+                OfflineState.progress(cellIdx)
+                delay(3000L)
+            }
+        }
+
+        OfflineState.finish()
+        true
+    }
+
+    private fun queryCell(s: Double, w: Double, n: Double, e: Double): JSONObject? {
+        val bbox = "$s,$w,$n,$e"
+        val q = "[out:json][timeout:180];" +
+                "(way[\"highway\"]($bbox);" +
+                "way[\"lanes\"]($bbox);" +
+                "way[\"turn:lanes\"]($bbox);" +
+                "way[\"amenity\"~\"fuel|pharmacy|restaurant|cafe|parking|bank|hospital|school\"]($bbox);" +
+                "way[\"shop\"]($bbox);" +
+                "node[\"amenity\"~\"fuel|pharmacy|restaurant|cafe|parking|bank|hospital|school\"]($bbox);" +
+                "node[\"shop\"]($bbox);" +
+                "way[\"addr:housenumber\"]($bbox);" +
+                "node[\"addr:housenumber\"]($bbox);" +
+                ");out tags center;"
+
+        for (srv in servers) {
+            try {
+                val resp = client.newCall(
+                    Request.Builder().url(srv)
+                        .post(FormBody.Builder().add("data", q).build())
+                        .header("User-Agent", "NavigatorOffline/1.0")
+                        .build()
+                ).execute().use { r -> if (r.isSuccessful) r.body?.string() else null }
+                if (resp != null && resp.trimStart().startsWith("{")) return JSONObject(resp)
+            } catch (ex: Throwable) {
+                Log.w("KraiDL", "$srv: ${ex.message}")
+            }
+        }
+        return null
+    }
+
+    private fun parseCell(store: OfflineStore, db: SQLiteDatabase, json: JSONObject) {
+        val els = json.optJSONArray("elements") ?: return
+        db.beginTransaction()
+        try {
+            for (i in 0 until els.length()) {
+                val el = els.optJSONObject(i) ?: continue
+                val tags = el.optJSONObject("tags") ?: continue
+                val id = el.optLong("id", 0)
+                val lat = if (el.has("lat")) el.getDouble("lat")
+                          else el.optJSONObject("center")?.optDouble("lat") ?: continue
+                val lon = if (el.has("lon")) el.getDouble("lon")
+                          else el.optJSONObject("center")?.optDouble("lon") ?: continue
+
+                val highway = tags.optString("highway", "")
+                val name = tags.optString("name", "")
+                val amenity = tags.optString("amenity", "")
+                val shop = tags.optString("shop", "")
+                val house = tags.optString("addr:housenumber", "")
+                val street = tags.optString("addr:street", "")
+
+                if (highway.isNotBlank() || tags.has("lanes") || tags.has("turn:lanes")) {
+                    val lanes = tags.optString("lanes", "0").toIntOrNull() ?: 0
+                    val oneway = tags.optString("oneway", "") in listOf("yes","1","true")
+                    store.insertWay(db, id, name, highway, lanes,
+                        tags.optString("turn:lanes", ""),
+                        tags.optString("turn:lanes:forward", ""),
+                        tags.optString("turn:lanes:backward", ""),
+                        oneway, lat, lon)
+                }
+
+                if (amenity.isNotBlank() || shop.isNotBlank()) {
+                    store.insertPoi(db, id, name, lat, lon, amenity.ifBlank { shop }, tags.toString())
+                }
+
+                if (house.isNotBlank()) {
+                    store.insertAddress(db, id, street, house, lat, lon)
+                }
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+}

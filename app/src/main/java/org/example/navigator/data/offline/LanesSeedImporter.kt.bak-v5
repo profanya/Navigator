@@ -1,0 +1,102 @@
+package org.example.navigator.data.offline
+
+import android.content.Context
+import android.util.Log
+
+object LanesSeedImporter {
+    private const val ASSET = "lanes_seed.csv"
+    private const val PREF = "lanes_seed_force"
+    private const val KEY_VERSION = "v"
+    private const val CURRENT_VERSION = 4
+
+    fun importIfNeeded(ctx: Context) {
+        try {
+            val prefs = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE)
+            val oldV = prefs.getInt(KEY_VERSION, 0)
+            Log.d("LanesSeed", "old=$oldV current=$CURRENT_VERSION pref=$PREF")
+            if (oldV >= CURRENT_VERSION) {
+                Log.d("LanesSeed", "SKIP already v$oldV")
+                return
+            }
+
+            OfflineStore.init(ctx)
+            val store = OfflineStore.get(ctx)
+            val db = store.writableDatabase
+
+            var count = 0
+            var skipped = 0
+            var firstShow = 0
+
+            db.beginTransaction()
+            try {
+                ctx.assets.open(ASSET).bufferedReader(Charsets.UTF_8).useLines { lines ->
+                    lines.drop(1).forEach { rawLine ->
+                        val line = rawLine.trim()
+                        if (line.isEmpty()) return@forEach
+                        if (firstShow < 2) {
+                            Log.d("LanesSeed", "RAW[$firstShow]=${line.take(120)}")
+                            firstShow++
+                        }
+                        val parts = parseCsvLine(line)
+                        if (parts.size < 8) { skipped++; return@forEach }
+                        val wayId = parts[0].toLongOrNull()
+                        val lat = parts[6].toDoubleOrNull()
+                        val lon = parts[7].toDoubleOrNull()
+                        if (wayId == null || lat == null || lon == null) {
+                            if (skipped < 3) Log.w("LanesSeed", "bad row: $line")
+                            skipped++; return@forEach
+                        }
+                        try {
+                            store.insertWay(db, wayId, parts[1], parts[2],
+                                parts[3].toIntOrNull() ?: 0, parts[4], "", "", false, lat, lon)
+                            count++
+                        } catch (e: Throwable) {
+                            if (skipped < 3) Log.e("LanesSeed", "insert fail id=$wayId: ${e.message}", e)
+                            skipped++
+                        }
+                    }
+                }
+                db.setTransactionSuccessful()
+                Log.d("LanesSeed", "TX OK: inserted=$count skipped=$skipped")
+            } catch (e: Throwable) {
+                Log.e("LanesSeed", "PARSE EXC", e)
+            } finally {
+                try { db.endTransaction() } catch (_: Throwable) {}
+            }
+
+            // КЛЮЧЕВОЙ ФИКС: prefs обновляем ТОЛЬКО если что-то вставили
+            if (count > 0) {
+                prefs.edit().putInt(KEY_VERSION, CURRENT_VERSION).apply()
+                Log.d("LanesSeed", "OK saved v$CURRENT_VERSION, inserted=$count")
+                val cnt = store.counts()
+                Log.d("LanesSeed", "DB total: ${cnt.first} ways")
+            } else {
+                Log.e("LanesSeed", "FAIL: inserted=0 skipped=$skipped — prefs NOT saved")
+            }
+        } catch (e: Throwable) {
+            Log.e("LanesSeed", "FATAL", e)
+        }
+    }
+
+    private fun parseCsvLine(line: String): List<String> {
+        val out = mutableListOf<String>()
+        val sb = StringBuilder()
+        var inQuotes = false
+        var s = if (line.startsWith("\uFEFF")) line.substring(1) else line
+        var i = 0
+        while (i < s.length) {
+            val c = s[i]
+            when {
+                c == '"' -> {
+                    if (inQuotes && i + 1 < s.length && s[i + 1] == '"') { sb.append('"'); i++ }
+                    else { inQuotes = !inQuotes }
+                }
+                c == ',' && !inQuotes -> { out.add(sb.toString()); sb.clear() }
+                else -> sb.append(c)
+            }
+            i++
+        }
+        out.add(sb.toString())
+        return out
+    }
+}

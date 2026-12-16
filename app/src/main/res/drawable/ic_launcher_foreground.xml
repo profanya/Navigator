@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Стрелка компаса -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,24 L78,80 L54,68 L30,80 Z" />
+    <path
+        android:fillColor="#A5D6A7"
+        android:pathData="M54,68 L78,80 L54,68 Z" />
+    <!-- Центральная точка -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,48 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
+</vector>

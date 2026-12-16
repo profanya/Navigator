@@ -1,0 +1,421 @@
+package org.example.navigator.ui
+
+import android.widget.Toast
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.example.navigator.data.LanesOverride
+import org.example.navigator.data.LatLon
+import org.example.navigator.data.ManeuverKind
+import org.example.navigator.data.NavBus
+import org.example.navigator.data.NavManeuver
+import org.example.navigator.data.PoiProvider
+import org.example.navigator.data.QuickPlaces
+import org.example.navigator.data.RoutingEngine
+import org.example.navigator.data.TripHistory
+import org.example.navigator.ui.analytics.AnalyticsScreen
+import org.example.navigator.ui.components.BottomBarItem
+import org.example.navigator.ui.components.FloatingBottomBar
+import org.example.navigator.ui.components.MorphActionButton
+import org.example.navigator.ui.components.MorphButton
+import org.example.navigator.ui.map.MapScreen
+import org.example.navigator.ui.nav.LanesEditorDialog
+import org.example.navigator.ui.nav.LanesRow
+import org.example.navigator.ui.nav.NavState
+import org.example.navigator.ui.nav.QuickRoutesBar
+import org.example.navigator.ui.nav.RoutePickerScreen
+import org.example.navigator.ui.search.PlaceInfo
+import org.example.navigator.ui.search.PlaceInfoSheet
+import org.example.navigator.ui.search.SearchScreen
+import org.example.navigator.ui.settings.SettingsScreen
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import org.example.navigator.ui.components.MorphTextButton
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+
+@Composable
+fun NavApp(
+    state: NavState,
+    routing: RoutingEngine,
+    quickPlaces: QuickPlaces,
+    tripHistory: TripHistory,
+    userLocation: Pair<Double, Double>?,
+    onRouteRequested: (Double, Double, String) -> Unit,
+    onStop: () -> Unit
+) {
+    val ctx = LocalContext.current
+    val tab by NavBus.phoneTab.collectAsStateWithLifecycle()
+    val items = listOf(
+        BottomBarItem("map", "Карта", Icons.Default.Map),
+        BottomBarItem("settings", "Настройки", Icons.Default.Settings),
+        BottomBarItem("history", "Аналитика", Icons.Default.Speed)
+    )
+
+    val carConnected by NavBus.carConnected.collectAsStateWithLifecycle()
+    val mapOnPhone by NavBus.mapOnPhone.collectAsStateWithLifecycle()
+    val largeBottomBar by NavBus.largeBottomBar.collectAsStateWithLifecycle()
+
+    var mapPoi by remember { mutableStateOf<PlaceInfo?>(null) }
+    var searchSaveTarget by remember { mutableStateOf<String?>(null) }
+    var focusPoint by remember { mutableStateOf<LatLon?>(null) }
+    val routePreview by NavBus.routePreview.collectAsStateWithLifecycle()
+    val routePreviewDest by NavBus.routePreviewDest.collectAsStateWithLifecycle()
+    val waypointAddMode by NavBus.waypointAddMode.collectAsStateWithLifecycle()
+
+    var devMode by remember { mutableStateOf(LanesOverride.isDevMode()) }
+    var showLanesEditor by remember { mutableStateOf(false) }
+    var devLanesEditPoint by remember { mutableStateOf<Triple<Double, Double, String>?>(null) }
+    LaunchedEffect(tab) { devMode = LanesOverride.isDevMode() }
+
+    // ═══ ТЕСТОВАЯ ЗАГРУЗКА POI ═══
+    var regionPoiFetched by remember { mutableStateOf(false) }
+    LaunchedEffect(userLocation) {
+        if (!regionPoiFetched) {
+            regionPoiFetched = true
+            // Жестко задаем координаты Ставрополя для теста
+            val lat = 45.0433
+            val lon = 41.9691
+            val bounds = listOf(
+                LatLon(lat - 0.02, lon - 0.02),
+                LatLon(lat + 0.02, lon + 0.02)
+            )
+            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                try {
+                    android.util.Log.e("PoiFetch", "START HARDCODED POI for Stavropol")
+                    val ps = org.example.navigator.data.PoiProvider.fetchAlongRoute(ctx, bounds)
+                    NavBus.setPoi(ps)
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                        android.util.Log.e("PoiFetch", "DONE: ${ps.size} POI")
+                        Toast.makeText(ctx, "Тест POI: ${ps.size} мест", Toast.LENGTH_LONG).show()
+                    }
+                } catch (e: Throwable) {
+                    android.util.Log.e("PoiFetch", "ERROR: ${e.message}", e)
+                }
+            }
+        }
+    }
+
+
+    // ═══ Smooth progress: метр за метром ═══
+    LaunchedEffect(state.route) {
+        val route = state.route
+        if (route == null || route.points.size < 2) {
+            state.smoothedLat = 0.0
+            state.smoothedLon = 0.0
+            state.smoothedDistance = 0.0
+            return@LaunchedEffect
+        }
+        val pts = route.points
+        val cum = navCum(pts)
+        val total = cum[cum.size - 1]
+        state.currentProgressSmooth = 0.0
+        state.targetProgressSmooth = 0.0
+        state.smoothedDistance = state.distanceToNextManeuver
+        var lastTick = System.currentTimeMillis()
+        while (true) {
+            kotlinx.coroutines.delay(33)
+            val now = System.currentTimeMillis()
+            val dt = ((now - lastTick) / 1000.0).coerceIn(0.0, 0.5)
+            lastTick = now
+            val loc = userLocation
+            if (loc != null && loc.first != 0.0 && loc.second != 0.0) {
+                val proj = navProjOnRoute(pts, cum, loc.first, loc.second)
+                if (proj >= 0.0) state.targetProgressSmooth = proj
+            }
+            val spdMs = state.currentSpeedKmh / 3.6
+            if (spdMs > 0.5) state.currentProgressSmooth = (state.currentProgressSmooth + spdMs * dt).coerceIn(0.0, total)
+            val diff = state.targetProgressSmooth - state.currentProgressSmooth
+            if (Math.abs(diff) > 100.0) state.currentProgressSmooth = state.targetProgressSmooth
+            else if (Math.abs(diff) > 2.0) state.currentProgressSmooth = (state.currentProgressSmooth + diff * 0.08).coerceIn(0.0, total)
+            val pos = navPosAtProgress(pts, cum, total, state.currentProgressSmooth)
+            if (pos != null) {
+                state.smoothedLat = pos.first
+                state.smoothedLon = pos.second
+            }
+            if (spdMs > 0.5 && state.smoothedDistance > 0.5) {
+                state.smoothedDistance = (state.smoothedDistance - spdMs * dt).coerceAtLeast(0.0)
+            }
+            val rawDist = state.distanceToNextManeuver
+            if (rawDist > 0.0 && state.smoothedDistance > 0.0) {
+                val err = rawDist - state.smoothedDistance
+                if (Math.abs(err) > 50.0) state.smoothedDistance = rawDist
+                else if (Math.abs(err) > 2.0) state.smoothedDistance = state.smoothedDistance * 0.9 + rawDist * 0.1
+            } else if (rawDist > 0.0) {
+                state.smoothedDistance = rawDist
+            }
+        }
+    }
+    val route = state.route
+    val hasRoute = state.isNavigating && route != null && route.steps.size >= 2
+
+    if (waypointAddMode) {
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+            SearchScreen(routing = routing, quickPlaces = quickPlaces, userLocation = { userLocation }, saveAsTarget = null, onSaveAsComplete = {}, onRouteRequested = { lat, lon, name -> NavBus.finishWaypointAdd(lat, lon, name) })
+        }
+        return
+    }
+
+    if (routePreview != null && routePreviewDest != null) {
+        RoutePickerScreen(destinationName = routePreviewDest!!.third, routes = routePreview!!, userLat = userLocation?.first ?: 0.0, userLon = userLocation?.second ?: 0.0, onSelect = { idx -> NavBus.confirmRouteIndex(idx) }, onDismiss = { NavBus.clearRoutePreview() })
+        return
+    }
+
+    if (hasRoute && !mapOnPhone) {
+        PhoneControlScreen(remainingMeters = state.remainingDistance, remainingSeconds = state.remainingTime, arrivalEpochMs = state.arrivalEpochMs, isNavigating = state.isNavigating, onShowMapHere = { NavBus.setMapOnPhone(true) }, onStop = onStop)
+        return
+    }
+
+    val step = state.currentStep
+    val isRealRoute = route != null && route.steps.size > 2
+    val lastIdx = route?.steps?.lastIndex ?: 0
+    val arrived = isRealRoute && state.currentStepIndex == lastIdx && state.isNavigating
+
+    Box(Modifier.fillMaxSize()) {
+        MapScreen(
+            state = state, userLocation = userLocation, selectedPoi = mapPoi, focusPoint = focusPoint,
+            onFocusComplete = { focusPoint = null }, onPoiTap = { poi -> mapPoi = poi },
+            devMode = devMode, onLongPress = { lat, lon, name -> mapPoi = PlaceInfo(name, lat, lon) },
+            editStepPoints = if (devMode && route != null) route.steps.map { s -> Triple(s.point.lat, s.point.lon, s.streetName.ifBlank { s.instruction.take(30) }) } else emptyList(),
+            onEditStep = { lat, lon, name -> devLanesEditPoint = Triple(lat, lon, name) },
+            modifier = Modifier.fillMaxSize(), paused = tab != "map"
+        )
+
+        if (tab == "map") {
+            if (carConnected) {
+                Box(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 14.dp)) {
+                    Surface(shape = RoundedCornerShape(22.dp), color = Color(0xFF2E7D32), shadowElevation = 6.dp) {
+                        Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text("Android Auto", fontSize = 12.sp, color = Color.White)
+                            Spacer(Modifier.width(8.dp))
+                            MorphTextButton(
+                                text = "Передать",
+                                onClick = { NavBus.setMapOnPhone(false) },
+                                containerColor = Color(0xFF2E7D32),
+                                contentColor = Color.White,
+                                cornerIdle = 16.dp
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (!state.isNavigating) {
+                QuickRoutesBar(quickPlaces = quickPlaces, routing = routing, home = quickPlaces.getHome(), work = quickPlaces.getWork(), recents = quickPlaces.getRecents().take(6), userLocation = userLocation, onRouteRequested = { lat, lon, name -> NavBus.requestRoutePreview(lat, lon, name) }, currentSpeedKmh = state.currentSpeedKmh, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = if (largeBottomBar) 140.dp else 88.dp))
+            }
+
+            if (state.isNavigating && state.route != null && !arrived) {
+                val hintInter = remember { MutableInteractionSource() }
+                val hintPressed by hintInter.collectIsPressedAsState()
+                val hintCorner by animateDpAsState(targetValue = if (hintPressed) 8.dp else 24.dp, animationSpec = tween(320, easing = FastOutSlowInEasing), label = "hintCorner")
+                val hintScale by animateFloatAsState(targetValue = if (hintPressed) 0.92f else 1f, animationSpec = spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessLow), label = "hintScale")
+                Row(
+                    modifier = Modifier.align(Alignment.TopStart)
+                        .windowInsetsPadding(WindowInsets.statusBars)
+                        .padding(top = 8.dp, start = 16.dp)
+                        .scale(hintScale)
+                        .clip(RoundedCornerShape(hintCorner))
+                        .background(Color(0xFF2E7D32))
+                        .clickable(interactionSource = hintInter, indication = null) {
+                            try {
+                                val p = state.currentStep?.point
+                                if (p != null && p.lat != 0.0 && p.lon != 0.0) { focusPoint = p }
+                            } catch (_: Throwable) {}
+                        }
+                        .padding(horizontal = 20.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    val kind = if (step != null) NavManeuver.kindOf(step.instruction) else ManeuverKind.STRAIGHT
+                    val iconRes = NavManeuver.resId(kind)
+                    Icon(painter = painterResource(id = iconRes), contentDescription = null, tint = Color.White, modifier = Modifier.size(36.dp))
+                    Spacer(Modifier.width(12.dp))
+                    Text(if (state.distanceToNextManeuver < 10) "Сейчас" else "${state.distanceToNextManeuver.toInt()} м", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                    run {
+                        val _lanes = step?.lanes ?: emptyList()
+                        if (_lanes.isNotEmpty()) {
+                            Spacer(Modifier.width(10.dp))
+                            Box(
+                                modifier = Modifier
+                                    .height(40.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(Color(0x33000000))
+                                    .padding(horizontal = 4.dp, vertical = 3.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                LanesRow(
+                                    lanes = _lanes,
+                                    activeBg = Color.White,
+                                    activeFg = Color(0xFF2E7D32),
+                                    inactiveBg = Color(0x33FFFFFF),
+                                    inactiveFg = Color(0xAAFFFFFF),
+                                    pillW = 26.dp,
+                                    pillH = 32.dp,
+                                    iconSz = 18.dp,
+                                    spacing = 3.dp
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Row(modifier = Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(Modifier.size(56.dp).background(Color(0xFF1B1C1F), CircleShape), contentAlignment = Alignment.Center) {
+                        Text(state.currentSpeedKmh.toInt().toString(), color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Box(Modifier.size(56.dp).background(Color.White, CircleShape).border(4.dp, Color.Red, CircleShape), contentAlignment = Alignment.Center) {
+                        Text("20", color = Color.Black, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+
+                Column(modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = if (largeBottomBar) 130.dp else 90.dp).fillMaxWidth().padding(horizontal = 16.dp).background(Color(0xE61B1C1F), RoundedCornerShape(24.dp)).padding(16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(fmtTime(state.remainingTime), color = Color(0xFF7BE03B), fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.weight(1f))
+                        Text(if (state.arrivalEpochMs > 0) SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(state.arrivalEpochMs)) else "--:--", color = Color.White, fontSize = 20.sp)
+                        Spacer(Modifier.weight(1f))
+                        MorphActionButton(onClick = onStop, icon = Icons.Default.Close, text = "Отмена", containerColor = Color(0xFF333333), contentColor = Color.White, cornerIdle = 22.dp, cornerPressed = 8.dp)
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    LinearWavyProgressIndicator(progress = { (1f - (state.remainingDistance / (route?.distanceMeters ?: 1.0)).toFloat()).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(16.dp), color = Color(0xFF7BE03B), trackColor = Color(0xFF333333))
+                }
+            }
+
+            // Кнопка Поиска (Круг -> Квадрат)
+            MorphButton(
+                onClick = { NavBus.setPhoneTab("search") },
+                icon = Icons.Default.Search,
+                size = 56.dp,
+                modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = if (largeBottomBar) 44.dp else 24.dp, end = 16.dp),
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                cornerIdle = 28.dp,
+                cornerPressed = 8.dp
+            )
+
+            // Кнопка Локации (Круг -> Квадрат)
+            MorphButton(
+                onClick = {
+                    val loc = userLocation
+                    if (loc != null) { focusPoint = LatLon(loc.first, loc.second) }
+                },
+                icon = Icons.Default.MyLocation,
+                size = 56.dp,
+                modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = if (largeBottomBar) 230.dp else 180.dp, end = 16.dp),
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                cornerIdle = 28.dp,
+                cornerPressed = 8.dp
+            )
+        }
+
+        if (tab == "search") { Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) { SearchScreen(routing = routing, quickPlaces = quickPlaces, userLocation = { userLocation }, saveAsTarget = searchSaveTarget, onSaveAsComplete = { searchSaveTarget = null }, onRouteRequested = { lat, lon, name -> NavBus.requestRoutePreview(lat, lon, name); NavBus.setPhoneTab("map") }) } }
+        if (tab == "settings") { Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { SettingsScreen(quickPlaces = quickPlaces, userLocation = { userLocation }, onOpenSearchToSave = { target -> searchSaveTarget = target; NavBus.setPhoneTab("search") }) } }
+        if (tab == "history") { AnalyticsScreen(tripHistory = tripHistory) }
+
+        FloatingBottomBar(modifier = Modifier.align(Alignment.BottomStart), items = items, currentRoute = tab, large = largeBottomBar, onSelect = { NavBus.setPhoneTab(it) })
+    }
+
+    if (showLanesEditor && step != null) { LanesEditorDialog(lat = step.point.lat, lon = step.point.lon, streetName = step.streetName.ifBlank { step.instruction.take(50) }, initialLanes = step.lanes, onDismiss = { showLanesEditor = false }, onSave = { newLanes -> LanesOverride.set(step.point.lat, step.point.lon, newLanes); showLanesEditor = false }, onDelete = { LanesOverride.remove(step.point.lat, step.point.lon); showLanesEditor = false }) }
+    val editPoint = devLanesEditPoint
+    if (editPoint != null) { LanesEditorDialog(lat = editPoint.first, lon = editPoint.second, streetName = editPoint.third, initialLanes = LanesOverride.get(editPoint.first, editPoint.second) ?: emptyList(), onDismiss = { devLanesEditPoint = null }, onSave = { newLanes -> LanesOverride.set(editPoint.first, editPoint.second, newLanes); devLanesEditPoint = null }, onDelete = { LanesOverride.remove(editPoint.first, editPoint.second); devLanesEditPoint = null }) }
+    val poi = mapPoi
+    if (poi != null) { PlaceInfoSheet(info = poi, onDismiss = { mapPoi = null }, onRoute = { NavBus.requestRoutePreview(poi.lat, poi.lon, poi.displayName); mapPoi = null }, onSaveHome = { quickPlaces.setHome(org.example.navigator.data.Place(poi.displayName.take(60), poi.lat, poi.lon)); Toast.makeText(ctx, "Дом сохранен", Toast.LENGTH_SHORT).show(); mapPoi = null }, onSaveWork = { quickPlaces.setWork(org.example.navigator.data.Place(poi.displayName.take(60), poi.lat, poi.lon)); Toast.makeText(ctx, "Работа сохранена", Toast.LENGTH_SHORT).show(); mapPoi = null }) }
+}
+
+fun fmtTime(s: Double): String {
+    val t = s.toInt()
+    val h = t / 3600
+    val m = (t % 3600) / 60
+    return when { h > 0 -> "${h}ч ${m}м"; m > 0 -> "${m}м"; else -> "<1м" }
+}
+
+
+private fun navCum(pts: List<org.example.navigator.data.LatLon>): DoubleArray {
+    val cum = DoubleArray(pts.size)
+    var i = 1
+    while (i < pts.size) {
+        cum[i] = cum[i-1] + navHav(pts[i-1].lat, pts[i-1].lon, pts[i].lat, pts[i].lon)
+        i++
+    }
+    return cum
+}
+
+private fun navProjOnRoute(pts: List<org.example.navigator.data.LatLon>, cum: DoubleArray, lat: Double, lon: Double): Double {
+    if (pts.size < 2 || cum.isEmpty()) return -1.0
+    var bestDist = Double.MAX_VALUE
+    var bestProg = 0.0
+    var i = 0
+    while (i < pts.size - 1) {
+        val a = pts[i]; val b = pts[i + 1]
+        val dx = b.lon - a.lon; val dy = b.lat - a.lat
+        val segLenSq = dx * dx + dy * dy
+        if (segLenSq < 1e-18) { i++; continue }
+        val t = (((lon - a.lon) * dx + (lat - a.lat) * dy) / segLenSq).coerceIn(0.0, 1.0)
+        val pLat = a.lat + t * dy
+        val pLon = a.lon + t * dx
+        val d = navHav(lat, lon, pLat, pLon)
+        if (d < bestDist) {
+            bestDist = d
+            bestProg = cum[i] + (cum[i + 1] - cum[i]) * t
+        }
+        i++
+    }
+    return bestProg
+}
+
+private fun navPosAtProgress(pts: List<org.example.navigator.data.LatLon>, cum: DoubleArray, total: Double, progress: Double): Pair<Double, Double>? {
+    if (pts.size < 2 || cum.size < 2) return null
+    val p = progress.coerceIn(0.0, total)
+    var lo = 0
+    var hi = cum.size - 1
+    while (lo < hi - 1) { val mid = (lo + hi) / 2; if (cum[mid] <= p) lo = mid else hi = mid }
+    val segLen = cum[hi] - cum[lo]
+    if (segLen < 0.01) return pts[lo].lat to pts[lo].lon
+    val t = ((p - cum[lo]) / segLen).coerceIn(0.0, 1.0)
+    val a = pts[lo]; val b = pts[hi]
+    return (a.lat + (b.lat - a.lat) * t) to (a.lon + (b.lon - a.lon) * t)
+}
+
+private fun navHav(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
+    val r = 6371000.0
+    val dLat = Math.toRadians(lat2 - lat1)
+    val dLon = Math.toRadians(lon2 - lon1)
+    val a = Math.sin(dLat / 2).let { it * it } + Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2)) * Math.sin(dLon / 2).let { it * it }
+    return 2 * r * Math.asin(Math.sqrt(a))
+}

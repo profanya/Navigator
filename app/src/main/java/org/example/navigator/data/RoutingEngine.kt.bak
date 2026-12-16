@@ -1,0 +1,176 @@
+package org.example.navigator.data
+
+import android.util.Log
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import okhttp3.ConnectionPool
+import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Request
+import org.json.JSONArray
+import org.json.JSONObject
+import java.net.URLEncoder
+import java.util.concurrent.TimeUnit
+
+class RoutingEngine {
+
+    private val http: OkHttpClient = OkHttpClient.Builder()
+        .protocols(listOf(Protocol.HTTP_2, Protocol.HTTP_1_1))
+        .connectTimeout(3, TimeUnit.SECONDS)      // было 3
+        .readTimeout(6, TimeUnit.SECONDS)
+        .callTimeout(7, TimeUnit.SECONDS)
+        .connectionPool(ConnectionPool(8, 10, TimeUnit.MINUTES))
+        .retryOnConnectionFailure(true)
+        .build()
+
+    // 3 сервера, летим параллельно, берём первый ответ
+    private val servers = listOf(
+        "https://router.project-osrm.org",
+        "https://routing.openstreetmap.de/routed-car",
+        "https://router.project-osrm.org"  // дубль как быстрый fallback
+    )
+
+    suspend fun search(
+        query: String,
+        nearLat: Double? = null,
+        nearLon: Double? = null
+    ): List<SearchResult> = withContext(Dispatchers.IO) {
+        val sb = StringBuilder("https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&extratags=1&limit=20&q=")
+        sb.append(URLEncoder.encode(query, "UTF-8"))
+        if (nearLat != null && nearLon != null) {
+            val d = 0.5
+            sb.append("&viewbox=")
+            sb.append(nearLon - d).append(",").append(nearLat - d).append(",")
+            sb.append(nearLon + d).append(",").append(nearLat + d)
+        }
+        try {
+            val req = Request.Builder().url(sb.toString())
+                .header("User-Agent", "NavigatorApp/1.0").build()
+            val body = http.newCall(req).execute().use { it.body?.string() }
+                ?: return@withContext emptyList()
+            val arr = JSONArray(body)
+            (0 until arr.length()).map { i ->
+                val o = arr.getJSONObject(i)
+                SearchResult(
+                    displayName = o.optString("display_name", ""),
+                    lat = o.getString("lat").toDouble(),
+                    lon = o.getString("lon").toDouble(),
+                    osmValue = o.optString("type", null)
+                )
+            }
+        } catch (_: Exception) { emptyList() }
+    }
+
+    suspend fun route(
+        fromLat: Double, fromLon: Double, toLat: Double, toLon: Double
+    ): RouteResult? {
+        val t0 = System.currentTimeMillis()
+        // Параллельно дёргаем 3 сервера, ждём первый успешный, максимум 4 секунды
+        val result = withTimeoutOrNull(6_000L) {
+            coroutineScope {
+                val ch = Channel<RouteResult?>(servers.size)
+                servers.forEach { srv ->
+                    launch(Dispatchers.IO) {
+                        val r = try { tryOne(srv, fromLat, fromLon, toLat, toLon) }
+                                catch (e: Exception) { Log.e("Routing", srv, e); null }
+                        try { ch.send(r) } catch (_: Exception) {}
+                    }
+                }
+                var best: RouteResult? = null
+                repeat(servers.size) {
+                    if (best != null) return@repeat
+                    val r = withTimeoutOrNull(5_000L) { ch.receive() } ?: return@repeat
+                    if (r != null && r.points.size >= 2) best = r
+                }
+                ch.close()
+                best
+            }
+        }
+        Log.d("Routing", "route took ${System.currentTimeMillis() - t0}ms, ok=${result != null}")
+        return result
+    }
+
+    private fun tryOne(
+        server: String, fromLat: Double, fromLon: Double, toLat: Double, toLon: Double
+    ): RouteResult? {
+        val url = "$server/route/v1/driving/$fromLon,$fromLat;$toLon,$toLat?overview=full&geometries=geojson&steps=true"
+        val body = http.newCall(Request.Builder().url(url)
+            .header("User-Agent", "NavigatorApp/1.0").build())
+            .execute().use { resp ->
+                if (!resp.isSuccessful) return null
+                resp.body?.string()
+            } ?: return null
+
+        val root = JSONObject(body)
+        if (root.optString("code") != "Ok") return null
+        val routes = root.optJSONArray("routes") ?: return null
+        if (routes.length() == 0) return null
+        val route = routes.getJSONObject(0)
+
+        val coordsArr = route.getJSONObject("geometry").getJSONArray("coordinates")
+        val allPts = (0 until coordsArr.length()).map { i ->
+            val c = coordsArr.getJSONArray(i)
+            LatLon(c.getDouble(1), c.getDouble(0))
+        }
+        val points = allPts
+
+        val stepsArr = route.getJSONArray("legs").getJSONObject(0).getJSONArray("steps")
+        val steps = (0 until stepsArr.length()).map { i ->
+            val s = stepsArr.getJSONObject(i)
+            val m = s.getJSONObject("maneuver")
+            val loc = m.getJSONArray("location")
+            RouteStep(
+                instruction = buildInstruction(s),
+                streetName = s.optString("name", ""),
+                distance = s.getDouble("distance"),
+                point = LatLon(loc.getDouble(1), loc.getDouble(0)),
+                lanes = parseLanes(s.optJSONArray("intersections"))
+            )
+        }
+        if (steps.size < 2) return null
+        return RouteResult(steps, route.getDouble("distance"), route.getDouble("duration"), points)
+    }
+
+    private fun parseLanes(intersections: JSONArray?): List<LaneInfo> {
+        if (intersections == null || intersections.length() == 0) return emptyList()
+        val lanesArr = intersections.getJSONObject(0).optJSONArray("lanes") ?: return emptyList()
+        return (0 until lanesArr.length()).map { i ->
+            val l = lanesArr.getJSONObject(i)
+            val ind = l.optJSONArray("indications")
+            val indications = if (ind != null) (0 until ind.length()).map { ind.getString(it) } else emptyList()
+            LaneInfo(l.optBoolean("valid", true), indications)
+        }
+    }
+
+    private fun buildInstruction(step: JSONObject): String {
+        val m = step.getJSONObject("maneuver")
+        val type = m.optString("type", "")
+        val modifier = m.optString("modifier", "")
+        val name = step.optString("name", "")
+        val ruMod = when (modifier) {
+            "left" -> "налево"; "right" -> "направо"
+            "slight left" -> "плавно налево"; "slight right" -> "плавно направо"
+            "sharp left" -> "резко налево"; "sharp right" -> "резко направо"
+            "uturn" -> "разворот"; "straight" -> "прямо"
+            else -> modifier
+        }
+        return when (type) {
+            "turn" -> "Поверните $ruMod" + (if (name.isNotEmpty()) " на $name" else "")
+            "depart" -> "Начните движение" + (if (name.isNotEmpty()) " по $name" else "")
+            "arrive" -> "Вы прибыли в пункт назначения"
+            "roundabout" -> "Круговое движение" + (if (name.isNotEmpty()) ", выезд на $name" else "")
+            "merge" -> "Вливайтесь в поток" + (if (name.isNotEmpty()) " на $name" else "")
+            "fork" -> "Держитесь $ruMod" + (if (name.isNotEmpty()) " на $name" else "")
+            "end of road" -> "Поверните $ruMod" + (if (name.isNotEmpty()) " на $name" else "")
+            "continue" -> "Продолжайте движение"
+            else -> listOf(ruMod, name).filter { it.isNotEmpty() }.joinToString(" ").ifBlank { "Продолжайте движение" }
+        }
+    }
+}
+
+
+

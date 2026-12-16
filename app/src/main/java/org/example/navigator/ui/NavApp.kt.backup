@@ -1,0 +1,397 @@
+package org.example.navigator.ui
+
+import android.util.Log
+import android.widget.Toast
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Map
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.example.navigator.data.LatLon
+import org.example.navigator.data.NavBus
+import org.example.navigator.data.Place
+import org.example.navigator.data.QuickPlaces
+import org.example.navigator.data.RoutingEngine
+import org.example.navigator.data.TripHistory
+import org.example.navigator.ui.components.BottomBarItem
+import org.example.navigator.ui.components.ExpressiveLoadingIndicator
+import org.example.navigator.ui.components.FloatingBottomBar
+import org.example.navigator.ui.history.HistoryScreen
+import org.example.navigator.ui.map.MapScreen
+import org.example.navigator.ui.nav.LanesHintCard
+import org.example.navigator.ui.nav.LiveRoutePanel
+import org.example.navigator.ui.nav.NavState
+import org.example.navigator.ui.nav.QuickRoutesBar
+import org.example.navigator.ui.nav.RoutePickerScreen
+import org.example.navigator.ui.nav.SpeedLimitBadges
+import org.example.navigator.ui.nav.TurnBanner
+import org.example.navigator.ui.search.PlaceInfo
+import org.example.navigator.ui.search.PlaceInfoSheet
+import org.example.navigator.ui.search.SearchScreen
+import org.example.navigator.ui.settings.SettingsScreen
+
+@Composable
+fun NavApp(
+    state: NavState,
+    routing: RoutingEngine,
+    quickPlaces: QuickPlaces,
+    tripHistory: TripHistory,
+    userLocation: Pair<Double, Double>?,
+    onRouteRequested: (Double, Double, String) -> Unit,
+    onStop: () -> Unit
+) {
+    val ctx = LocalContext.current
+    val tab by NavBus.phoneTab.collectAsStateWithLifecycle()
+    val items = listOf(
+        BottomBarItem("map", "Карта", Icons.Default.Map),
+        BottomBarItem("search", "Поиск", Icons.Default.Search),
+        BottomBarItem("settings", "Настройки", Icons.Default.Settings),
+        BottomBarItem("history", "История", Icons.Default.History)
+    )
+
+    val carConnected by NavBus.carConnected.collectAsStateWithLifecycle()
+    val mapOnPhone by NavBus.mapOnPhone.collectAsStateWithLifecycle()
+
+    var mapPoi by remember { mutableStateOf<PlaceInfo?>(null) }
+    var searchSaveTarget by remember { mutableStateOf<String?>(null) }
+    var focusPoint by remember { mutableStateOf<LatLon?>(null) }
+    val routePreview by NavBus.routePreview.collectAsStateWithLifecycle()
+    val routePreviewDest by NavBus.routePreviewDest.collectAsStateWithLifecycle()
+
+    val route = state.route
+    val hasRoute = state.isNavigating && route != null && route.steps.size >= 2
+
+    LaunchedEffect(carConnected) {
+        if (!carConnected) NavBus.setMapOnPhone(true)
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    //  RoutePickerScreen — ПОЛНОЭКРАННО, если открыт выбор маршрута
+    // ═══════════════════════════════════════════════════════════
+    if (routePreview != null && routePreviewDest != null) {
+        RoutePickerScreen(
+            destinationName = routePreviewDest!!.third,
+            routes = routePreview!!,
+            userLat = userLocation?.first ?: 0.0,
+            userLon = userLocation?.second ?: 0.0,
+            onSelect = { idx -> NavBus.confirmRouteIndex(idx) },
+            onDismiss = { NavBus.clearRoutePreview() }
+        )
+        return
+    }
+
+    // ─── Если RoutePicker открыт — показываем только его ───}
+
+    val step = state.currentStep
+    val isRealRoute = route != null && route.steps.size > 2
+    val lastIdx = route?.steps?.lastIndex ?: 0
+    val arrived = isRealRoute && state.currentStepIndex == lastIdx && state.isNavigating
+    val arrivedMessage: String? = if (arrived) "Вы прибыли в пункт назначения" else null
+
+    Box(Modifier.fillMaxSize()) {
+
+        // ═══════════════════════════════════════════════════════
+        //  КАРТА — ВСЕГДА В КОМПОЗИЦИИ
+        // ═══════════════════════════════════════════════════════
+        MapScreen(
+            state = state,
+            userLocation = userLocation,
+            selectedPoi = mapPoi,
+            focusPoint = focusPoint,
+            onFocusComplete = { focusPoint = null },
+            onPoiTap = { poi -> mapPoi = poi },
+            modifier = Modifier.fillMaxSize(),
+            paused = tab != "map",
+            bearing = bearing
+        )
+
+        // ═══════════════════════════════════════════════════════
+        //  ОВЕРЛЕИ КАРТЫ (только на вкладке "Карта")
+        // ═══════════════════════════════════════════════════════
+        if (tab == "map") {
+
+            // Плашка Android Auto
+            if (carConnected) {
+                Box(
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .windowInsetsPadding(WindowInsets.systemBars)
+                        .padding(top = 8.dp, end = 14.dp)
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(22.dp),
+                        color = MaterialTheme.colorScheme.primary,
+                        shadowElevation = 6.dp
+                    ) {
+                        Row(
+                            Modifier.padding(start = 12.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.width(12.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.onPrimary
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text("Android Auto", fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onPrimary)
+                            Spacer(Modifier.width(8.dp))
+                            Button(
+                                onClick = { NavBus.setMapOnPhone(false) },
+                                shape = RoundedCornerShape(18.dp),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.onPrimary,
+                                    contentColor = MaterialTheme.colorScheme.primary
+                                )
+                            ) {
+                                Text("Передать в машину", fontSize = 11.sp)
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Плашка «строю маршрут»
+            if (state.isRouting) {
+                var secondsElapsed by remember { mutableStateOf(0) }
+                LaunchedEffect(Unit) {
+                    secondsElapsed = 0
+                    while (true) { delay(1000); secondsElapsed++ }
+                }
+                Box(
+                    Modifier.fillMaxWidth()
+                        .windowInsetsPadding(WindowInsets.systemBars)
+                        .padding(top = 200.dp),
+                    contentAlignment = Alignment.TopCenter
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(28.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        tonalElevation = 6.dp,
+                        shadowElevation = 12.dp
+                    ) {
+                        Row(
+                            Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            ExpressiveLoadingIndicator(
+                                size = 28.dp,
+                                color = MaterialTheme.colorScheme.primary,
+                                accentColor = MaterialTheme.colorScheme.tertiary
+                            )
+                            Spacer(Modifier.width(14.dp))
+                            Column {
+                                Text("Строю маршрут…",
+                                    fontSize = 15.sp,
+                                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer)
+                                Text("$secondsElapsed сек",
+                                    fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f))
+                            }
+                            Spacer(Modifier.width(14.dp))
+                            androidx.compose.material3.TextButton(
+                                onClick = { onStop() }
+                            ) {
+                                Text("Отменить", fontSize = 13.sp,
+                                    color = MaterialTheme.colorScheme.error)
+                            }
+                        }
+                    }
+                }
+            }
+
+            // LiveRoutePanel (активная навигация)
+            if (state.isNavigating && route != null && route.distanceMeters > 0) {
+                LiveRoutePanel(
+                    currentStreet = "",
+                    speedKmh = state.currentSpeedKmh,
+                    remainingMeters = state.remainingDistance,
+                    remainingSeconds = state.remainingTime,
+                    arrivalEpochMs = state.arrivalEpochMs,
+                    progressFraction = (1.0 - state.remainingDistance / route.distanceMeters)
+                        .toFloat().coerceIn(0f, 1f),
+                    onStop = onStop,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 100.dp, start = 12.dp, end = 12.dp),
+                    arrivedMessage = arrivedMessage
+                )
+            }
+
+            // Быстрые маршруты (когда нет навигации)
+            if (!state.isNavigating) {
+                QuickRoutesBar(
+                    quickPlaces = quickPlaces,
+                    routing = routing,
+                    home = quickPlaces.getHome(),
+                    work = quickPlaces.getWork(),
+                    recents = quickPlaces.getRecents().take(6),
+                    userLocation = userLocation,
+                    onRouteRequested = { lat, lon, name -> NavBus.requestRoutePreview(lat, lon, name) },
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 88.dp)
+                )
+            }
+
+            // SpeedLimitBadges
+            if (state.isNavigating && step != null && !arrived) {
+                Column(
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .windowInsetsPadding(WindowInsets.systemBars)
+                        .padding(top = 120.dp, end = 14.dp),
+                    horizontalAlignment = Alignment.End
+                ) {
+                    SpeedLimitBadges(currentKmh = state.currentSpeedKmh, limitKmh = 0)
+                }
+            }
+        }
+
+        // ═══════════════════════════════════════════════════════
+        //  TURNBANNER ПОВЕРХ ВСЕГО (если идёт навигация)
+        // ═══════════════════════════════════════════════════════
+        if (state.isNavigating && step != null && !arrived) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .windowInsetsPadding(WindowInsets.systemBars)
+                    .padding(top = 8.dp, start = 14.dp, end = 14.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.Top
+            ) {
+                if (step.lanes.isNotEmpty()) {
+                    TurnBanner(
+                        step = step,
+                        distanceMeters = state.distanceToNextManeuver,
+                        onClick = { focusPoint = step.point },
+                        modifier = Modifier.weight(1f)
+                    )
+                    LanesHintCard(
+                        lanes = step.lanes,
+                        modifier = Modifier.weight(1f)
+                    )
+                } else {
+                    TurnBanner(
+                        step = step,
+                        distanceMeters = state.distanceToNextManeuver,
+                        onClick = { focusPoint = step.point },
+                        modifier = Modifier.width(140.dp)
+                    )
+                    Spacer(Modifier.weight(1f))
+                }
+            }
+        }
+
+        // ═══════════════════════════════════════════════════════
+        //  ДРУГИЕ ВКЛАДКИ — поверх карты
+        // ═══════════════════════════════════════════════════════
+        if (tab == "search") {
+            Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+                SearchScreen(
+                    routing = routing,
+                    quickPlaces = quickPlaces,
+                    userLocation = { userLocation },
+                    saveAsTarget = searchSaveTarget,
+                    onSaveAsComplete = { searchSaveTarget = null },
+                    onRouteRequested = { lat, lon, name ->
+                        NavBus.requestRoutePreview(lat, lon, name)
+                        NavBus.setPhoneTab("map")
+                    }
+                )
+            }
+        }
+        if (tab == "settings") {
+            Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                SettingsScreen(
+                    quickPlaces = quickPlaces,
+                    userLocation = { userLocation },
+                    onOpenSearchToSave = { target ->
+                        searchSaveTarget = target
+                        NavBus.setPhoneTab("search")
+                    }
+                )
+            }
+        }
+        if (tab == "history") {
+            Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                HistoryScreen(
+                    tripHistory = tripHistory,
+                    onRouteRequested = { lat, lon, name ->
+                        NavBus.requestRoutePreview(lat, lon, name)
+                        NavBus.setPhoneTab("map")
+                    }
+                )
+            }
+        }
+
+        // ═══════════════════════════════════════════════════════
+        //  FloatingBottomBar — всегда поверх всего
+        // ═══════════════════════════════════════════════════════
+        FloatingBottomBar(
+            modifier = Modifier.align(Alignment.BottomStart),
+            items = items,
+            currentRoute = tab,
+            onSelect = { NavBus.setPhoneTab(it) }
+        )
+    }
+
+    // ─── PlaceInfoSheet (карточка POI) ───
+    val poi = mapPoi
+    if (poi != null) {
+        PlaceInfoSheet(
+            info = poi,
+            onDismiss = { mapPoi = null },
+            onRoute = {
+                quickPlaces.addRecent(Place(poi.displayName.take(60), poi.lat, poi.lon))
+                NavBus.requestRoutePreview(poi.lat, poi.lon, poi.displayName)
+                mapPoi = null
+            },
+            onSaveHome = {
+                quickPlaces.setHome(Place(poi.displayName.take(60), poi.lat, poi.lon))
+                Toast.makeText(ctx, "✓ Дом сохранён", Toast.LENGTH_SHORT).show()
+                mapPoi = null
+            },
+            onSaveWork = {
+                quickPlaces.setWork(Place(poi.displayName.take(60), poi.lat, poi.lon))
+                Toast.makeText(ctx, "✓ Работа сохранена", Toast.LENGTH_SHORT).show()
+                mapPoi = null
+            }
+        )
+    }

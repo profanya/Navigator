@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Navigator</string>
+    <string name="widget_desc">Быстрый доступ: домой / на работу</string>
+    <string name="shortcut_home_short">Домой</string>
+    <string name="shortcut_home_long">Построить маршрут домой</string>
+    <string name="shortcut_work_short">На работу</string>
+    <string name="shortcut_work_long">Построить маршрут на работу</string>
+</resources>
