@@ -2,7 +2,7 @@
 
 Android-навигатор: офлайн-карты, полосы движения, подсказки, Android Auto, 3D-режим.
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 [![Latest release](https://img.shields.io/github/v/release/profanya/Navigator)](https://github.com/profanya/Navigator/releases)
 
 ## Установка
@@ -14,3 +14,4 @@ Android-навигатор: офлайн-карты, полосы движени
 ## Лицензия
 
 MIT — см. [LICENSE](LICENSE).
+
